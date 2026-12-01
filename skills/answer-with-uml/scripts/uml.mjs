@@ -12202,7 +12202,7 @@ async function renderDiagram(diagram, options = {}) {
   const diagnostics = `${result.stdout}
 ${result.stderr}`.trim();
   if (/Unable to access jarfile/i.test(diagnostics)) {
-    throw new DiagnosticError("PlantUML JAR is unavailable", { diagramId: diagram.id, hint: "Run node scripts/install-engine.mjs /path/to/plantuml-mit-1.2026.10.jar, or set UML_PLANTUML_JAR." });
+    throw new DiagnosticError("PlantUML JAR is unavailable", { diagramId: diagram.id, hint: "Re-copy the whole skills/answer-with-uml directory (it ships vendor/plantuml/plantuml.jar), or set UML_PLANTUML_JAR=/path/to/plantuml.jar and run uml doctor." });
   }
   if (result.error || result.status !== 0 || !result.stdout.trimStart().startsWith("<svg") || /Error line \d+/.test(diagnostics) || /Error line \d+/.test(result.stdout)) {
     throw new DiagnosticError(formatEngineError(diagnostics || result.error?.message || "PlantUML returned no SVG"), { diagramId: diagram.id, line: diagram.sourceLine, hint: "Fix this PlantUML block. An error SVG is not a successful render." });
