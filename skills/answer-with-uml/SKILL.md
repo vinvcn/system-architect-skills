@@ -1,11 +1,11 @@
 ---
 name: answer-with-uml
-description: 用文字和 UML 图同步叙事，把复杂软件问题讲清楚。适用于模块交互、状态生命周期、领域关系、故障路径、部署拓扑，或用户要求图解、UML、PlantUML、离线 HTML 和按图局部修订时。先核对代码与语义，再选择最少视图；答案包含 UML 时默认生成并在浏览器打开可视化 HTML，用户明确要求纯文本时才只给 PlantUML。
+description: 用文字和 UML 图同步叙事，把复杂软件问题讲清楚。适用于模块交互、状态生命周期、领域关系、故障路径、部署拓扑，或用户要求图解、UML、PlantUML、离线 HTML 和按图局部修订时。先核对代码与语义，再选择最少视图；答案包含 UML 时默认生成并在浏览器打开可视化 HTML，计划模式或用户明确要求纯文本时才只给 PlantUML。
 ---
 
 # Answer with UML
 
-先回答问题，再用最少的 UML 视图支撑结论。文字解释图中的关键元素、消息和约束，图承担关系、顺序与状态，不把同一内容讲两遍。答案包含 UML 时，默认把文字与图渲染成离线 HTML 并在浏览器打开；只有用户明确要求纯文本、不要文件，或环境无法渲染时，才停在 PlantUML 代码块。
+先回答问题，再用最少的 UML 视图支撑结论。文字解释图中的关键元素、消息和约束，图承担关系、顺序与状态，不把同一内容讲两遍。答案包含 UML 时，默认把文字与图渲染成离线 HTML 并在浏览器打开；只有只读计划模式、用户明确要求纯文本或不要文件，以及环境无法渲染时，才停在 PlantUML 代码块。
 
 ## 工作流
 
@@ -25,7 +25,7 @@ description: 用文字和 UML 图同步叙事，把复杂软件问题讲清楚�
 
 把短说明放在对应图或图组旁边，用元素 alias、消息名或步骤编号指出它解释的对象。图前只交代问题和结论，图后只补充图中无法表达的约束、证据与未知项。
 
-答案包含 UML 时，默认把完整草稿写入 `answer.md`，执行下一节的 `check` 和 `render`。CLI 会生成离线 HTML 并打开系统浏览器。聊天回复保留简短结论、图意和 HTML 路径，不重复整页内容。只有用户明确要求纯文本或不要文件时，才直接输出完整 `plantuml` fenced block。完成标准是浏览器已经打开可视化页面，或明确说明为何只能输出文本。
+答案包含 UML 时，默认把完整草稿写入 `answer.md`，执行下一节的 `check` 和 `render`。CLI 会生成离线 HTML 并打开系统浏览器。聊天回复保留简短结论、图意和 HTML 路径，不重复整页内容。只有只读计划模式、用户明确要求纯文本或不要文件时，才直接输出完整 `plantuml` fenced block。计划模式的完成标准是未写任何文件，并说明退出计划模式后可渲染；其他情况的完成标准是浏览器已经打开可视化页面，或明确说明为何只能输出文本。
 
 ### 4. 生成并打开有证据的离线 HTML
 
@@ -67,6 +67,17 @@ node "<skill-dir>/scripts/uml.mjs" doctor
 node "<skill-dir>/scripts/uml.mjs" check answer.md --root .
 node "<skill-dir>/scripts/uml.mjs" render answer.md --root .
 ```
+
+计划模式遵守宿主的只读限制，不创建 `answer.md`、HTML 或任何临时文件，直接输出 PlantUML 代码块。退出计划模式后，或仅需避免写入项目目录时，创建本次专用临时目录，把完整草稿写入其中的 `answer.md`，再生成同目录的 HTML；`--root` 仍指向项目根目录，以便读取和核对证据：
+
+```bash
+UML_TMP="$(mktemp -d "${TMPDIR:-/tmp}/answer-with-uml.XXXXXX")"
+# 将完整草稿写入 "$UML_TMP/answer.md"
+node "<skill-dir>/scripts/uml.mjs" check "$UML_TMP/answer.md" --root .
+node "<skill-dir>/scripts/uml.mjs" render "$UML_TMP/answer.md" --root . --output "$UML_TMP/answer.html"
+```
+
+最终回复给出临时 HTML 的绝对路径。
 
 `render` 默认打开系统浏览器。无图形环境、自动化测试或用户明确要求不打开时，才追加 `--no-open`。
 
