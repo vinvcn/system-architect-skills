@@ -52,6 +52,7 @@ Sequence diagram 描述 interaction 中 lifelines 之间的 messages 及其 occu
 - Activation 表示 execution specification 的持续时间，不表示 object 的创建时间。Object creation 与 destruction 是不同事件。
 - Return message 是返回通信，不是 function 内部的每个动作。Arrow style 的精确语义必须与所用 notation 对齐，不能只凭粗细或颜色推断同步性。
 - `alt` 表示带 guards 的备选 operands，`opt` 表示条件执行，`loop` 表示重复，`par` 表示可交错执行的 operands。写出 guards，避免把备选路径画成顺序必然发生。`else` guard 表示同一 combined fragment 中其他 guards 的析取的否定。
+- **ActivityPartition（泳道）属于 Activity，不属于 Interaction。** 绘图工具在 Sequence diagram 中提供的 participants 外框、消息分组或类似泳道的布局，只是 interaction 的视图组织，不承担 ActivityPartition 的职责与 token-flow 语义。需要按职责组织行为流程时使用 Activity diagram，需要消息顺序时保留 Sequence diagram。
 - Sequence diagram 不证明 transactions、threading 或 timing。需要这些结论时显式建模，或另加约束。
 
 Sequence diagram 回答「谁向谁发出什么消息，顺序如何」。Class diagram 中的 association、component dependency 或 deployment link 都不能替代它。
@@ -69,9 +70,19 @@ State machine 描述一个 entity 对 events 的响应及其生命周期中的 s
 
 State machine 适合生命周期与事件响应；Activity diagram 适合工作如何经过 actions 推进。不要用 state names 伪装业务流程步骤。
 
-## Activity、Component 与其他图
+## Activity Diagram
 
-- **Activity Diagram**：区分 action、object flow 与 control flow。Decision 选择路径，fork 分出并发 flows，join 同步 flows。它是行为流程，不是 object 的生命周期。
+Activity diagram 描述 actions 之间的 control flows 与 object flows。它是行为流程，不是 object 的生命周期。
+
+- 区分 action、object flow 与 control flow。Decision 选择路径，fork 分出并发 flows，join 同步 flows。
+- **ActivityPartition（泳道）** 是一种 ActivityGroup，用于标识具有共同特征的 ActivityNodes，也可包含 ActivityEdges。它常用于组织单位、业务角色、执行资源或其他分类；partitions 可以共享内容，不能默认它们互斥。
+- Partition 可通过 `represents` 关联被代表的 element，并据此约束其中 nodes 所调用的行为。仅当这种关联及其约束明确时，才进一步陈述 classifier、instance 或 property 的职责与调用目标；仅凭泳道名称不能证明 ownership、具体执行实例、部署位置或线程边界。
+- **ActivityPartition 不改变 token flow。** 它不引入 decision、fork、join、并发或消息顺序。跨泳道 flow 仍是同一个 Activity 中的 control flow 或 object flow，不自动成为 method call、message 或接口契约。
+- UML 允许 hierarchical 与 multidimensional partitions。泳道是 ActivityPartition 的一种记法；需要这些结构时明确画出层级或维度，不能用相邻栏位暗示未建模的关系。
+- UML swimlane 与 BPMN pool/lane 不是同一套语义。不要从 UML 泳道自动推出 BPMN participant、pool 间的 message flow 或独立流程边界。
+
+## Component 与其他图
+
 - **Component Diagram**：Component 通过 provided 与 required interfaces 展示契约和依赖。Component 不等于任意方框，interface 也不等于某个 REST route。
 - **Deployment Diagram**：展示 nodes、artifacts、deployment 与 communication paths。连线不表示某次请求的先后顺序。
 - **Use Case Diagram**：Use case 表达 actor 与 subject 交互所达成的目标或价值，不是 UI 页面清单或 function decomposition。`include` 指向被复用的必需行为；`extend` 从扩展行为指向 base use case，并依赖 extension points 与 condition。

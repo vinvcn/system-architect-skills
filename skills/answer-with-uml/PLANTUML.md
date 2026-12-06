@@ -69,6 +69,25 @@ end
 
 常用 fragments：`alt` / `else`、`opt`、`loop`、`par`，每个以 `end` 关闭。Guards 写在 fragment operand label 中，例如 `alt [payment approved]`。`else [else]` 使用 UML else guard，其含义是其他 guards 的析取的否定。只为当前问题需要的路径添加 fragments。
 
+PlantUML 的 Sequence 没有 Activity `|泳道|` 的等价语法。`box "名称"` … `end box` 包围声明在其中的 participants，`partition 名称` … `end` 横向分组 messages；它们都不是 ActivityPartition，不改变 message 的 sender、receiver、顺序或并发语义。需要系统边界等视觉分组时可写：
+
+```plantuml
+@startuml
+actor Customer
+box "Checkout System"
+  participant "Checkout" as Checkout
+  participant "Payment Gateway" as Gateway
+end box
+
+Customer -> Checkout : submit(order)
+Checkout -> Gateway : authorize(command)
+Gateway --> Checkout : receipt
+Checkout --> Customer : confirmation
+@enduml
+```
+
+这里 `box` 的标题不是 lifeline，也不成为消息的 sender 或 receiver。需要按职责组织 actions 与 flows 时使用 Activity 的泳道；需要谁向谁发送什么消息及其顺序时使用 Sequence，不把两类分组混为一谈。
+
 ## State Machine Diagram
 
 ```plantuml
@@ -113,6 +132,35 @@ stop
 ```
 
 这里 `fork` / `end fork` 表达并发 flows 与同步，普通 `if` 表达 decision。Activities 用 `:action;`，不要画成对象的状态名称。
+
+需要表达职责分区时使用 `|泳道|`：
+
+```plantuml
+@startuml
+|Customer| 客户
+|Checkout| 结算服务
+|PaymentGateway| 支付网关
+
+|Customer|
+start
+:Submit order;
+|Checkout|
+if (Valid?) then (yes)
+  :Reserve stock;
+  |PaymentGateway|
+  :Authorize payment;
+  |Checkout|
+  :Capture order;
+else (no)
+  :Reject order;
+endif
+stop
+@enduml
+```
+
+`|名称|` 切换当前泳道，后续节点归入该泳道，直到再次切换。多词或中文显示名称先用 `|Checkout| 结算服务` 声明 alias，之后写 `|Checkout|`，不使用 class 的 `as` 写法。泳道只改变节点所属分区；跨泳道箭头仍是 Activity 的 flow，不自动成为 message。
+
+`partition Name { ... }` 用花括号显式包围一组 Activity 内容。`group`、`package`、`rectangle` 或 `card` 是其他视觉分组，不因外观相似就解释为 ActivityPartition。上述模板没有显式建立 UML `ActivityPartition.represents`；仅凭标签不能推出精确调用目标、实例或部署边界。需要 hierarchical / multidimensional partitions 或正式 partition constraints 时，使用支持这些语义的 UML 工具。
 
 ## Component Diagram
 
