@@ -12061,7 +12061,8 @@ function parseDocument(input) {
       if (language === "plantuml" || language === "puml") {
         if (!panel.id) throw new DiagnosticError("A PlantUML block must be inside a ## panel with an explicit id", { line: i + 1, hint: "Example: ## Payment flow {id=payment-flow}" });
         const id = panel.diagrams.length ? `${panel.id}.${panel.diagrams.length + 1}` : panel.id;
-        const diagram = { id, source: content, hash: hashSource(content), line: i + 1, sourceLine: i + 2, endLine: end + 1, panelId: panel.id, panelTitle: panel.title, status: panel.status };
+        const explanation = content.match(/^legend\s+left\s*$([\s\S]*?)^endlegend\s*$/m)?.[1] || null;
+        const diagram = { id, source: content, hash: hashSource(content), line: i + 1, sourceLine: i + 2, endLine: end + 1, panelId: panel.id, panelTitle: panel.title, status: panel.status, explanation };
         validateDiagram(diagram);
         if (ids.has(id)) throw new DiagnosticError(`Duplicate diagram id "${id}"`, { line: i + 1, diagramId: id });
         ids.add(id);
@@ -12198,7 +12199,8 @@ async function renderDiagram(diagram, options = {}) {
   if (Buffer.byteLength(diagram.source) > MAX_SOURCE_BYTES) throw new DiagnosticError("Diagram source exceeds 128 KiB", { diagramId: diagram.id });
   const jar = resolveJar(options);
   if (!jar) throw new DiagnosticError("PlantUML JAR is not configured", { diagramId: diagram.id, hint: "Run uml doctor after setting UML_PLANTUML_JAR." });
-  const result = await runJava(["-Djava.awt.headless=true", "-DPLANTUML_SECURITY_PROFILE=SANDBOX", "-jar", jar, "-charset", "UTF-8", "-Playout=smetana", "-tsvg", "-pipe"], { ...options, input: diagram.source });
+  const renderSource = diagram.explanation ? diagram.source.replace(/^legend\s+left\s*$[\s\S]*?^endlegend\s*$/m, "") : diagram.source;
+  const result = await runJava(["-Djava.awt.headless=true", "-DPLANTUML_SECURITY_PROFILE=SANDBOX", "-jar", jar, "-charset", "UTF-8", "-Playout=smetana", "-tsvg", "-pipe"], { ...options, input: renderSource });
   const diagnostics = `${result.stdout}
 ${result.stderr}`.trim();
   if (/Unable to access jarfile/i.test(diagnostics)) {
@@ -12243,8 +12245,9 @@ function formatEngineError(output) {
 // src/svg.js
 var import_sanitize_html = __toESM(require_sanitize_html(), 1);
 var escape2 = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function normalizeSvg(input, diagramId, title = diagramId) {
+function normalizeSvg(input, diagramId, title = diagramId, explanation = null) {
   let svg = String(input).trim();
+
   const viewBox = svg.match(/\bviewBox="([^"]+)"/)?.[1]?.split(/[\s,]+/).map(Number);
   if (!svg.startsWith("<svg") || viewBox?.length !== 4 || viewBox.some((n) => !Number.isFinite(n)) || viewBox[2] <= 0 || viewBox[3] <= 0) {
     throw new DiagnosticError("Renderer returned an invalid SVG viewBox", { diagramId });
@@ -12282,7 +12285,24 @@ function normalizeSvg(input, diagramId, title = diagramId) {
   const diagramType = input.match(/\bdata-diagram-type="([^"]+)"/)?.[1];
   svg = svg.replace(/<svg\b[^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(" ")}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escape2(title)}" data-diagram-id="${escape2(diagramId)}"${diagramType ? ` data-diagram-type="${escape2(diagramType)}"` : ""}>`);
   svg = svg.replace(/<?plantuml\b[^?]*\?>/g, "");
+  if (explanation) svg = placeExplanationLeft(svg, explanation);
   return svg;
+}
+
+function placeExplanationLeft(svg, source) {
+  const viewBox = svg.match(/\bviewBox="([^"]+)"/)?.[1]?.split(/[\s,]+/).map(Number);
+  const lines = source.split("\n").map(line => line.trim()).map(line => ({
+    heading: /^<b>.*<\/b>$/.test(line),
+    text: line.replace(/^<b>|<\/b>$/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  }));
+  const width = 330, gap = 24, padding = 14, lineHeight = 25;
+  const contentHeight = lines.length * lineHeight + padding * 2;
+  const offsetY = Math.max(12, (viewBox[3] - contentHeight) / 2);
+  const text = lines.map((line, index) => `<text x="${padding}" y="${padding + (index + 1) * lineHeight}" font-size="${line.heading ? 16 : 14}"${line.heading ? ' font-weight="700"' : ""}>${line.text}</text>`).join("\n");
+  const body = svg.match(/<svg\b[^>]*>([\s\S]*)<\/svg>/)?.[1];
+  if (!viewBox || !body) throw new Error("Cannot place explanation in invalid SVG");
+  const opening = svg.match(/^<svg\b[^>]*>/)?.[0].replace(/viewBox="[^"]*"/, `viewBox="0 0 ${viewBox[2] + width + gap} ${viewBox[3]}"`);
+  return `${opening}<g class="diagram-explanation" font-family="sans-serif" transform="translate(0 ${offsetY})"><rect x="0" y="0" width="${width}" height="${contentHeight}" rx="5" fill="#f5f7f4" stroke="#d8ded9"/>${text}</g><g transform="translate(${width + gap} 0)">${body}</g></svg>`;
 }
 
 // src/page.js
@@ -13916,7 +13936,7 @@ var viewerScript = String.raw`
     if (button.id === 'focus-toggle') {
       const enabled = document.body.classList.toggle('focus');
       button.setAttribute('aria-pressed', String(enabled));
-      if (!enabled) $$('[data-panel]').forEach(panel => { panel.hidden = false; });
+      if (!enabled) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
     }
     if (button.matches('[data-zoom]')) {
       const figure = button.closest('figure');
@@ -13963,12 +13983,15 @@ var viewerScript = String.raw`
     }
     if (button.matches('[data-diagram-link]')) {
       const target = document.getElementById('panel-' + button.dataset.diagramLink);
-      $$('[data-panel]').forEach(p => p.hidden = p !== target);
-      target?.scrollIntoView({ block: 'start' });
+      if (!target) return;
+      $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = panel !== target; });
+      target.classList.add('focus-selected');
+      $$('figure', target).forEach(figure => setZoom(figure, 'fit'));
+      target.scrollIntoView({ block: 'start' });
     }
-    if (button.id === 'show-all') $$('[data-panel]').forEach(panel => { panel.hidden = false; });
+    if (button.id === 'show-all') $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { close(); if (document.body.classList.contains('focus')) $$('[data-panel]').forEach(p => p.hidden = false); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { close(); if (document.body.classList.contains('focus')) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; }); } });
   try { const saved = localStorage.getItem('uml-mode'); if (saved) document.documentElement.dataset.mode = saved; } catch {}
   $$('figure').forEach(figure => setZoom(figure, 'fit'));
   let resizeFrame;
@@ -13982,7 +14005,7 @@ var viewerCss = String.raw`
 :root{--bg:#f5f7f4;--paper:#fff;--ink:#17241f;--muted:#65736c;--line:#d8ded9;--accent:#17685b;--soft:#e4f0eb;--warn:#925817;--warn-bg:#fff2db;--code:#1e2b25;color-scheme:light}
 :root[data-mode=dark]{--bg:#15211b;--paper:#1d2a23;--ink:#e5eee8;--muted:#a4b5aa;--line:#3d4c43;--accent:#82d1b5;--soft:#263e33;--warn:#e5b971;--warn-bg:#3d3322;--code:#111c16;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.75 Inter,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}button,textarea{font:inherit}button{cursor:pointer}a{color:var(--accent)}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #2988ef;outline-offset:3px}.topbar{display:flex;align-items:center;gap:18px;padding:15px max(20px,calc((100vw - 1250px)/2));border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:10}.brand{font-size:17px;font-weight:750;letter-spacing:-.03em}.brand b{color:var(--accent)}.context{color:var(--muted);border-left:1px solid var(--line);padding-left:18px;flex:1}.toolbar{display:flex;gap:7px}.btn,.primary{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 11px}.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}.btn.small{padding:3px 8px;font-size:12px}.wrap{max-width:1250px;margin:auto;padding:0 30px}.hero{padding:48px 0 36px}.eyebrow,.muted{color:var(--muted);font-size:12px}.hero h1{font:650 clamp(28px,4vw,44px)/1.25 Georgia,"Noto Serif CJK SC",serif;letter-spacing:-.025em;max-width:900px;margin:12px 0 16px}.intro-md{max-width:800px;font-size:16px}.intro-md h1{font:650 22px/1.4 Inter,"Noto Sans CJK SC",sans-serif;letter-spacing:0;border-left:4px solid var(--accent);padding-left:18px;margin:28px 0 12px}.intro-md h2,.intro-md h3,.intro-md h4{font-size:18px}.intro-md blockquote{margin-left:0;border-left:2px solid var(--line);padding-left:16px;color:var(--muted)}.answer{border-left:4px solid var(--accent);padding-left:20px;margin-top:24px;max-width:850px}.answer h2{font-size:20px;margin:0 0 6px}.answer p{margin:0}.panel{display:grid;grid-template-columns:210px minmax(0,1fr);gap:30px;border-top:1px solid var(--line);padding:38px 0;scroll-margin-top:90px}.panel-info{align-self:start;position:sticky;top:95px}.panel-info h2{font-size:22px;line-height:1.3;margin:8px 0}.reading{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:3px;font-size:11px}.badge.fact{color:var(--accent)}.badge.inference,.badge.proposal{color:var(--warn);background:var(--warn-bg)}.artifact{border:1px solid var(--line);background:var(--paper);min-width:0}.artifact-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--line)}.artifact-head h3{margin:0;flex:1;font-size:15px}.tools{display:flex;gap:5px;align-items:center}.panel-body,.artifact,.diagram-viewport{min-width:0;max-width:100%}.artifact{width:auto;overflow:hidden}.diagram-viewport{overflow:auto;padding:18px;background:#fcfdfb;background-image:radial-gradient(#cbd4cd .6px,transparent .6px);background-size:18px 18px}.diagram-viewport svg{display:block;max-width:none;height:auto}.artifact-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}.evidence{font-size:12px;color:var(--muted);flex:1}.evidence-list{margin:7px 0;padding-left:18px}.text-btn{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline;text-underline-offset:3px}.intro-md{max-width:800px}.intro-md pre,.source{background:var(--code);color:#e5eee8;padding:18px;overflow:auto;font:12px/1.75 ui-monospace,Consolas,monospace;white-space:pre-wrap}.focus .panel{display:none}.focus .panel:target,.focus .panel.focus-selected{display:block;grid-template-columns:minmax(0,1fr)}.focus .panel-info{position:static}.focus .hero{display:none}.focus .diagram-viewport{min-height:55vh}.focus-switch{display:none}.focus .focus-switch{display:flex;gap:8px;padding:15px 0;flex-wrap:wrap}.drawer-backdrop{position:fixed;inset:0;background:#13201988;border:0;z-index:30}.drawer{position:fixed;right:0;top:0;height:100vh;width:min(650px,95vw);z-index:31;background:var(--paper);padding:25px;overflow:auto;box-shadow:0 0 40px #0003}.drawer-head{display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--line);padding-bottom:15px}.drawer-head h2{flex:1;margin:0}.drawer textarea{width:100%;min-height:150px;margin:12px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:12px;resize:vertical}.toast{position:fixed;right:20px;bottom:20px;background:var(--code);color:#fff;padding:12px 18px;z-index:50}.footer{padding:30px 0 45px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
-.snapshot{border-top:1px solid var(--line);padding:18px 0}.snapshot h3{overflow-wrap:anywhere}.evidence-code{white-space:pre;max-height:55vh;tab-size:2}
+.snapshot{border-top:1px solid var(--line);padding:18px 0}.snapshot h3{overflow-wrap:anywhere}.evidence-code{white-space:pre;max-height:55vh;tab-size:2}.intro-md table{display:block;max-width:100%;overflow-x:auto}.intro-md th,.intro-md td{overflow-wrap:anywhere}
 @media(max-width:850px){.context{display:none}.topbar{gap:8px;padding:12px}.toolbar{flex-wrap:wrap;justify-content:flex-end}.wrap{padding:0 18px}.panel{grid-template-columns:1fr}.panel-info{position:static}.hero{padding-top:30px}.brand{font-size:15px}}
 @media print{.topbar,.tools,.text-btn,.focus-switch,.drawer,.drawer-backdrop,.toast{display:none!important}.wrap{max-width:none;padding:0}.panel{display:block;break-inside:avoid}.panel-info{position:static}.diagram-viewport{overflow:visible}.diagram-viewport svg{max-width:100%;height:auto!important;width:auto!important}.hero{padding-top:10px}body{background:white;color:black}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -14113,7 +14136,7 @@ async function renderSource(source, options = {}) {
   const rendered = /* @__PURE__ */ new Map();
   for (const diagram of doc.diagrams) {
     const result = await renderDiagram(diagram, options);
-    rendered.set(diagram.id, { ...result, svg: normalizeSvg(result.svg, diagram.id, diagram.panelTitle) });
+    rendered.set(diagram.id, { ...result, svg: normalizeSvg(result.svg, diagram.id, diagram.panelTitle, diagram.explanation) });
   }
   return { doc, rendered, html: renderPage(doc, rendered, options) };
 }
@@ -14137,7 +14160,7 @@ async function patchFile(pagePath, diagramId, replacement, options = {}) {
   const diagram = doc.diagrams.find((d2) => d2.id === diagramId);
   const result = await renderDiagram(diagram, options);
   const rendered = new Map(embedded.diagrams.map((d2) => [d2.id, { hash: d2.hash, svg: readExistingSvg(original, d2.id) }]));
-  rendered.set(diagramId, { ...result, svg: normalizeSvg(result.svg, diagramId, diagram.panelTitle) });
+  rendered.set(diagramId, { ...result, svg: normalizeSvg(result.svg, diagramId, diagram.panelTitle, diagram.explanation) });
   const html = renderPage(doc, rendered, options);
   await atomicWrite(pagePath, html);
   return { output: pagePath, diagramId, hash: diagram.hash, unchanged: embedded.diagrams.filter((d2) => d2.id !== diagramId).map((d2) => d2.id) };
