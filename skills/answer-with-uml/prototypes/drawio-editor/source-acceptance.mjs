@@ -1,0 +1,102 @@
+// Focused, repeatable two-diagram source editing browser acceptance.
+import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const modulePath = process.env.PLAYWRIGHT_MODULE || 'playwright-core/index.mjs';
+const { chromium } = await import(modulePath.startsWith('/') || modulePath.startsWith('.') ? pathToFileURL(resolve(modulePath)).href : modulePath);
+const executablePath = [process.env.CHROME_BIN, '/usr/bin/google-chrome'].filter(Boolean).find(existsSync);
+if (!executablePath) throw new Error('Set CHROME_BIN');
+const url = process.env.PROTOTYPE_URL || 'http://127.0.0.1:8879/prototype.html';
+const workspace = process.env.WORKSPACE_DIR;
+if (!workspace) throw new Error('Set WORKSPACE_DIR to the isolated test server workspace');
+const artifacts = process.env.ARTIFACT_DIR || '/tmp/uml-source-acceptance';
+await mkdir(artifacts, { recursive: true });
+const browser = await chromium.launch({ executablePath, headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const errors = [], responses = [];
+page.on('pageerror', error => errors.push(error.message));
+page.on('response', response => { if (response.url().includes('/revisions')) responses.push({ status: response.status(), url: response.url() }); });
+const api = async id => (await fetch(new URL(`/api/documents/main/diagrams/${id}`, url))).json();
+const svg = id => page.locator(`figure[data-diagram="${id}"] svg`).evaluate(element => element.outerHTML);
+const embedded = async () => {
+  const html = await readFile(`${workspace}/prototype.html`, 'utf8');
+  const match = html.match(/<script\b[^>]*id="uml-document"[^>]*>([A-Za-z0-9+/=\s]+)<\/script>/);
+  assert(match, 'embedded document remains');
+  assert(html.includes('<section class="prototype-lab"'), 'interactive shell remains');
+  const document = JSON.parse(Buffer.from(match[1].replace(/\s/g, ''), 'base64').toString('utf8'));
+  return { html, document };
+};
+const save = async (id, from, to, expectedRevision) => {
+  const other = id === 'payment-flow' ? 'editor-modules' : 'payment-flow';
+  const before = await svg(id), otherBefore = await svg(other);
+  const current = await api(id);
+  await page.locator(`[data-edit-uml="${id}"]`).click();
+  await page.waitForFunction(id => document.querySelector('#source-diagram-id').textContent === id && document.querySelector('#source-text').value.length > 0, id);
+  const source = await page.locator('#source-text').inputValue();
+  assert(source.includes(from), `${id} opens its own current source`);
+  const plantUml = source.replaceAll(from, to);
+  await page.locator('#source-text').fill(plantUml);
+  await page.locator('#source-save').click();
+  await page.waitForResponse(response => response.url().endsWith(`/diagrams/${id}/revisions`) && response.request().method() === 'POST');
+  await page.locator('#source-editor').waitFor({ state: 'hidden', timeout: 30000 });
+  assert.equal(await page.locator('#source-editor').evaluate(element => element.hidden), true);
+  assert.equal(await page.locator('#source-editor').evaluate(element => getComputedStyle(element).display), 'none');
+  assert.equal(await page.locator(`[data-edit-uml="${other}"]`).evaluate(button => {
+    button.scrollIntoView({ block: 'center' });
+    const r = button.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-edit-uml]') === button;
+  }), true, 'dialog no longer intercepts the other diagram button');
+  const saved = await api(id);
+  assert.equal(saved.current.plantUml, plantUml, 'API contains exact saved source');
+  assert.equal(saved.current.revision, expectedRevision);
+  assert.equal(saved.current.parentRevision, expectedRevision - 1);
+  assert.notEqual(await svg(id), before, 'target SVG changed');
+  assert.equal(await svg(other), otherBefore, 'other SVG unchanged');
+  const { document } = await embedded();
+  const diagram = document.diagrams.find(item => item.id === id);
+  assert(document.source.split('\n').slice(diagram.sourceLine - 1, diagram.endLine - 1).join('\n').includes(to), 'persisted embedded source changed');
+  const disk = JSON.parse(await readFile(`${workspace}/manifest.json`, 'utf8'));
+  assert.equal(disk.diagrams[id].current.plantUml, plantUml, 'disk manifest matches page/API');
+  assert.equal(disk.diagrams[id].current.revision, expectedRevision);
+  console.log('PASS', id, 'revision', expectedRevision, 'parent', expectedRevision - 1, 'target SVG changed; other SVG unchanged');
+};
+try {
+  await page.goto(url);
+  assert.equal(await page.locator('[data-edit-uml]').count(), 2);
+  await save('payment-flow', '修改节点、标签或连线', '修改消息最终版', 1);
+  await save('editor-modules', 'ModelManifest', 'AgentManifest', 1);
+  await save('editor-modules', 'AgentManifest', 'AgentReader', 2);
+  await page.reload();
+  assert.equal(await page.locator('[data-edit-uml]').count(), 2);
+  for (const [id, expected, revision] of [['payment-flow', '修改消息最终版', 1], ['editor-modules', 'AgentReader', 2]]) {
+    assert((await api(id)).current.plantUml.includes(expected));
+    assert.equal((await api(id)).current.revision, revision);
+    const html = await page.locator(`figure[data-diagram="${id}"]`).innerText();
+    assert(html.includes(`已保存 revision ${revision}`));
+  }
+  console.log('PASS reload persistence for both diagrams');
+  const before = await api('payment-flow'), oldSvg = await svg('payment-flow');
+  await page.locator('[data-edit-uml="payment-flow"]').click();
+  await page.waitForFunction(() => document.querySelector('#source-text').value.length > 0);
+  await page.locator('#source-text').fill('@startuml\nclass Broken {\n@enduml');
+  await page.locator('#source-save').click();
+  await page.locator('#source-error').waitFor({ state: 'visible', timeout: 30000 });
+  assert.equal(await page.locator('#source-editor').evaluate(element => element.hidden), false, 'invalid source keeps dialog open');
+  assert.equal(await page.locator('#source-editor .drawer').isVisible(), true, 'invalid source keeps dialog drawer visible');
+  assert((await page.locator('#source-error').innerText()).includes('Syntax Error'));
+  assert.deepEqual(await api('payment-flow'), before, 'invalid source preserves disk revision');
+  assert.equal(await svg('payment-flow'), oldSvg, 'invalid source preserves preview');
+  console.log('PASS invalid PlantUML keeps dialog, old preview and disk revision');
+  await page.screenshot({ path: `${artifacts}/two-diagram-saves.png`, fullPage: true });
+  assert.deepEqual(errors, []);
+  console.log('RESULT PASS; page errors=0');
+  console.log(JSON.stringify({ screenshot: `${artifacts}/two-diagram-saves.png`, responses }, null, 2));
+} catch (error) {
+  await page.screenshot({ path: `${artifacts}/source-failure.png`, fullPage: true }).catch(() => {});
+  console.error('RESULT FAIL', error.stack);
+  console.error('PAGE_ERRORS', errors);
+  console.error('RESPONSES', responses);
+  process.exitCode = 1;
+} finally { await browser.close(); }

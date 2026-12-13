@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7bXCPHJiJY05bHxu2Y5LQFd24gnyLDWa0eBbD2ITSDA=' 'sha256-LrWrH6FuMrBkIMHVmFc5gd+N3VNaz7IJo+pbzwY4j/g=' 'sha256-N8i/BxrhLkSJM/h5ZSFf/0jgoWaHchhHOhrwyKuTfvg='; style-src 'unsafe-inline'; img-src data: https://embed.diagrams.net; font-src data:; connect-src 'self' https://embed.diagrams.net; frame-src https://embed.diagrams.net; child-src https://embed.diagrams.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>人与大模型如何围绕多张 UML 图沟通 · Answer with UML</title><style>
+:root{--bg:#f5f7f4;--paper:#fff;--ink:#17241f;--muted:#65736c;--line:#d8ded9;--accent:#17685b;--soft:#e4f0eb;--warn:#925817;--warn-bg:#fff2db;--code:#1e2b25;color-scheme:light}
+:root[data-mode=dark]{--bg:#15211b;--paper:#1d2a23;--ink:#e5eee8;--muted:#a4b5aa;--line:#3d4c43;--accent:#82d1b5;--soft:#263e33;--warn:#e5b971;--warn-bg:#3d3322;--code:#111c16;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.75 Inter,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}button,textarea{font:inherit}button{cursor:pointer}a{color:var(--accent)}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #2988ef;outline-offset:3px}.topbar{display:flex;align-items:center;gap:18px;padding:15px max(20px,calc((100vw - 1250px)/2));border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:10}.brand{font-size:17px;font-weight:750;letter-spacing:-.03em}.brand b{color:var(--accent)}.context{color:var(--muted);border-left:1px solid var(--line);padding-left:18px;flex:1}.toolbar{display:flex;gap:7px}.btn,.primary{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 11px}.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}.btn.small{padding:3px 8px;font-size:12px}.wrap{max-width:1250px;margin:auto;padding:0 30px}.hero{padding:48px 0 36px}.eyebrow,.muted{color:var(--muted);font-size:12px}.hero h1{font:650 clamp(28px,4vw,44px)/1.25 Georgia,"Noto Serif CJK SC",serif;letter-spacing:-.025em;max-width:900px;margin:12px 0 16px}.intro-md{max-width:800px;font-size:16px}.intro-md h1{font:650 22px/1.4 Inter,"Noto Sans CJK SC",sans-serif;letter-spacing:0;border-left:4px solid var(--accent);padding-left:18px;margin:28px 0 12px}.intro-md h2,.intro-md h3,.intro-md h4{font-size:18px}.intro-md blockquote{margin-left:0;border-left:2px solid var(--line);padding-left:16px;color:var(--muted)}.answer{border-left:4px solid var(--accent);padding-left:20px;margin-top:24px;max-width:850px}.answer h2{font-size:20px;margin:0 0 6px}.answer p{margin:0}.panel{display:grid;grid-template-columns:210px minmax(0,1fr);gap:30px;border-top:1px solid var(--line);padding:38px 0;scroll-margin-top:90px}.panel-info{align-self:start;position:sticky;top:95px}.panel-info h2{font-size:22px;line-height:1.3;margin:8px 0}.reading{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:3px;font-size:11px}.badge.fact{color:var(--accent)}.badge.inference,.badge.proposal{color:var(--warn);background:var(--warn-bg)}.artifact{border:1px solid var(--line);background:var(--paper);min-width:0}.artifact-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--line)}.artifact-head h3{margin:0;flex:1;font-size:15px}.tools{display:flex;gap:5px;align-items:center}.panel-body,.artifact,.diagram-viewport{min-width:0;max-width:100%}.artifact{width:auto;overflow:hidden}.diagram-viewport{overflow:auto;padding:18px;background:#fcfdfb;background-image:radial-gradient(#cbd4cd .6px,transparent .6px);background-size:18px 18px}.diagram-viewport svg{display:block;max-width:none;height:auto}.artifact-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}.evidence{font-size:12px;color:var(--muted);flex:1}.evidence-list{margin:7px 0;padding-left:18px}.text-btn{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline;text-underline-offset:3px}.intro-md{max-width:800px}.intro-md pre,.source{background:var(--code);color:#e5eee8;padding:18px;overflow:auto;font:12px/1.75 ui-monospace,Consolas,monospace;white-space:pre-wrap}.focus .panel{display:none}.focus .panel:target,.focus .panel.focus-selected{display:block;grid-template-columns:minmax(0,1fr)}.focus .panel-info{position:static}.focus .hero{display:none}.focus .diagram-viewport{min-height:55vh}.focus-switch{display:none}.focus .focus-switch{display:flex;gap:8px;padding:15px 0;flex-wrap:wrap}.drawer-backdrop{position:fixed;inset:0;background:#13201988;border:0;z-index:30}.drawer{position:fixed;right:0;top:0;height:100vh;width:min(650px,95vw);z-index:31;background:var(--paper);padding:25px;overflow:auto;box-shadow:0 0 40px #0003}.drawer-head{display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--line);padding-bottom:15px}.drawer-head h2{flex:1;margin:0}.drawer textarea{width:100%;min-height:150px;margin:12px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:12px;resize:vertical}.toast{position:fixed;right:20px;bottom:20px;background:var(--code);color:#fff;padding:12px 18px;z-index:50}.footer{padding:30px 0 45px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.snapshot{border-top:1px solid var(--line);padding:18px 0}.snapshot h3{overflow-wrap:anywhere}.evidence-code{white-space:pre;max-height:55vh;tab-size:2}.intro-md table{display:block;max-width:100%;overflow-x:auto}.intro-md th,.intro-md td{overflow-wrap:anywhere}
+@media(max-width:850px){.context{display:none}.topbar{gap:8px;padding:12px}.toolbar{flex-wrap:wrap;justify-content:flex-end}.wrap{padding:0 18px}.panel{grid-template-columns:1fr}.panel-info{position:static}.hero{padding-top:30px}.brand{font-size:15px}}
+@media print{.topbar,.tools,.text-btn,.focus-switch,.drawer,.drawer-backdrop,.toast{display:none!important}.wrap{max-width:none;padding:0}.panel{display:block;break-inside:avoid}.panel-info{position:static}.diagram-viewport{overflow:visible}.diagram-viewport svg{max-width:100%;height:auto!important;width:auto!important}.hero{padding-top:10px}body{background:white;color:black}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.prototype-lab{--proto-navy:#17334b;--proto-blue:#276ca8;--proto-paper:#fff;--proto-line:#ccd7df;--proto-soft:#edf4f8;margin:28px 0 48px;border:1px solid var(--proto-line);background:var(--proto-paper);color:var(--proto-navy)}
+.prototype-intro{padding:28px 30px 24px;background:var(--proto-navy);color:#f5f8fa;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}.prototype-intro h2{font:650 25px/1.35 Georgia,"Noto Serif CJK SC",serif;margin:4px 0 10px}.prototype-intro p{max-width:750px;margin:0;color:#d9e6ee}.prototype-kicker{font-size:12px;letter-spacing:.08em;color:#aad2ee}.prototype-flag{border:1px solid #91b8d3;padding:4px 8px;font-size:12px;white-space:nowrap}.boundary-note{margin:0;padding:12px 30px;border-bottom:1px solid var(--proto-line);background:#fff6e5;color:#684b20;font-size:13px}.prototype-section{padding:24px 30px;border-bottom:1px solid var(--proto-line)}.prototype-section:last-child{border-bottom:0}.section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px}.section-heading h3{margin:0;font-size:18px}.section-heading p{margin:0;color:#587085;font-size:12px}.prototype-source{display:grid;grid-template-columns:minmax(240px,.75fr) minmax(0,1.25fr);gap:18px}.prototype-source pre{margin:0;padding:16px;background:#172a38;color:#e8f1f5;white-space:pre-wrap;overflow:auto;font:12px/1.75 ui-monospace,Consolas,monospace;max-height:320px}.baseline-preview{border:1px solid var(--proto-line);background:#f9fbfc;padding:10px;overflow:auto}.baseline-preview svg{max-width:100%;height:auto;display:block;margin:auto}.editor-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.editor-status{display:flex;align-items:center;gap:8px;font-size:13px;flex:1;min-width:220px}.editor-status:before{content:"";width:9px;height:9px;border-radius:50%;background:#718494;flex:none}.editor-status[data-state=ready]:before{background:#26845f}.editor-status[data-state=dirty]:before,.editor-status[data-state=loading]:before,.editor-status[data-state=exporting]:before{background:#c07a18}.editor-status[data-state=error]:before{background:#b13f3f}.proto-btn{border:1px solid #9db2c0;background:#fff;color:var(--proto-navy);border-radius:4px;padding:7px 12px;font:inherit;cursor:pointer}.proto-btn:hover:not(:disabled){background:var(--proto-soft)}.proto-btn.primary{background:var(--proto-blue);border-color:var(--proto-blue);color:#fff}.proto-btn:disabled{opacity:.5;cursor:not-allowed}.proto-btn:focus-visible,.diff-tabs button:focus-visible{outline:3px solid #2988ef;outline-offset:2px}.editor-launch{height:520px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--proto-soft);border:1px dashed #9eb5c4;padding:30px}.editor-launch h4{font:650 22px/1.4 Georgia,"Noto Serif CJK SC",serif;margin:10px 0}.editor-launch p{max-width:580px;color:#587085}.editor-launch .privacy{font-size:12px}.drawio-frame{display:block;width:100%;height:680px;border:1px solid var(--proto-line);background:white}.editor-error{padding:20px;border:1px solid #b13f3f;background:#fff3f2;color:#772e2e}.unsaved-note{padding:10px 12px;background:#fff4db;color:#6c4c16;margin:12px 0 0}.protocol-details{margin-top:12px;color:#587085;font-size:12px}.protocol-details summary{cursor:pointer}.event-log{list-style:none;padding:0;margin:12px 0 0}.event-log li{display:grid;grid-template-columns:125px minmax(0,1fr) 75px;gap:12px;border-top:1px solid var(--proto-line);padding:7px 0}.event-log code{color:var(--proto-blue)}.event-log time{color:#587085;text-align:right}.diff-tabs{display:flex;gap:0;border-bottom:1px solid var(--proto-line);margin-bottom:14px}.diff-tabs button{font:inherit;color:#587085;border:0;border-bottom:3px solid transparent;background:none;padding:8px 14px;cursor:pointer}.diff-tabs button[aria-selected=true]{color:var(--proto-blue);border-bottom-color:var(--proto-blue)}.change-list{list-style:none;padding:0;margin:0}.change-list li{padding:10px 12px;border-bottom:1px solid var(--proto-line)}.change-list code{display:inline-block;min-width:145px;color:#587085}.change.added{background:#edf8f1}.change.removed{background:#fff1f0}.change.updated{background:#f0f6fb}.change-list .empty{color:#587085;background:var(--proto-soft)}.xml-diff{margin:0;background:#172a38;color:#d9e8ef;padding:16px;overflow:auto;white-space:pre;font:12px/1.65 ui-monospace,Consolas,monospace;max-height:460px}.context-output{width:100%;min-height:380px;resize:vertical;background:#172a38;color:#e5eff4;border:0;padding:16px;font:12px/1.65 ui-monospace,Consolas,monospace}.context-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.prototype-toast{position:fixed;right:20px;bottom:20px;z-index:60;background:#17334b;color:white;padding:12px 18px;box-shadow:0 4px 20px #0003}[hidden]{display:none!important}
+@media(max-width:850px){.prototype-intro{grid-template-columns:1fr;padding:22px 20px}.prototype-flag{justify-self:start}.boundary-note,.prototype-section{padding-left:20px;padding-right:20px}.prototype-source{grid-template-columns:1fr}.drawio-frame{height:600px}.section-heading{align-items:start;flex-direction:column;gap:4px}.event-log li{grid-template-columns:90px minmax(0,1fr)}.event-log time{display:none}.change-list code{min-width:0;display:block}}
+.source-revision{font-size:11px;color:#587085;white-space:nowrap}.source-editor textarea{width:100%;min-height:55vh;background:#172a38;color:#e8f1f5;border:0;padding:16px;font:12px/1.65 ui-monospace,Consolas,monospace;resize:vertical;margin:14px 0}.source-error{white-space:pre-wrap;background:#fff1f0;color:#8b2c28;border:1px solid #d9a5a1;padding:12px;max-height:220px;overflow:auto}
+@media print{.prototype-lab .editor-toolbar,.prototype-lab .drawio-frame,.prototype-lab .editor-launch,.prototype-lab .context-actions{display:none}.prototype-lab{break-inside:avoid}.prototype-intro{background:white;color:black}.prototype-intro p{color:#333}}
+</style></head>
+<body><header class="topbar"><div class="brand">answer <b>with</b> UML</div><div class="context">证据答案 · 2 张图 · 本机渲染</div><div class="toolbar"><button class="btn" id="focus-toggle" aria-pressed="false">专注模式</button><button class="btn" id="theme-toggle">明暗</button><button class="btn" data-source>完整草稿</button></div></header>
+<div class="wrap"><section class="hero"><div class="eyebrow">从问题到可验证的模型</div><h1>人与大模型如何围绕多张 UML 图沟通</h1><div class="intro-md"><h1>结论</h1>
+<p>每张图都能独立修改 PlantUML 并保存本地修订；受支持的时序图还可用 draw.io 修改图形。原始基线不可变，模型通过本机 manifest/API 阅读当前版本。</p>
+</div><p class="muted">PlantUML 1.2026.10 · Smetana · 本地 SVG · 可离线阅读</p></section>
+<nav class="focus-switch" aria-label="图纸目录"><button class="btn" id="show-all">全部图</button><button class="btn" data-diagram-link="payment-flow">人类与模型的图形反馈</button><button class="btn" data-diagram-link="editor-modules">编辑工作流的模块职责</button></nav>
+<main><section class="panel" id="panel-payment-flow" data-panel="payment-flow"><div class="panel-info"><span class="badge proposal">提案，未实施</span><h2>人类与模型的图形反馈</h2><p class="reading">时序图支持 PlantUML 源码和 draw.io 两种候选修订路径。</p></div><div class="panel-body">
+<figure class="artifact" data-diagram="payment-flow" data-panel-id="payment-flow"><div class="artifact-head"><h3>人类与模型的图形反馈</h3><div class="tools"><button class="btn small" data-zoom="out" aria-label="缩小">−</button><span class="zoom-label">适应</span><button class="btn small" data-zoom="in" aria-label="放大">＋</button><button class="btn small" data-zoom="fit">适应</button><button class="btn small" data-source>源码</button><button class="btn small" data-download>SVG</button></div></div><div class="diagram-viewport"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 903 336" preserveAspectRatio="xMidYMid meet" role="img" aria-label="人类与模型的图形反馈" data-diagram-id="payment-flow" data-diagram-type="SEQUENCE"><g class="diagram-explanation" font-family="sans-serif" transform="translate(0 91.5)"><rect x="0" y="0" width="330" height="153" rx="5" fill="#f5f7f4" stroke="#d8ded9"/><text x="14" y="39" font-size="14"></text>
+<text x="14" y="64" font-size="16" font-weight="700">C1 保留两种模型边界</text>
+<text x="14" y="89" font-size="14">PlantUML 是只读语义基线；</text>
+<text x="14" y="114" font-size="14">draw.io XML 是实际编辑模型。</text>
+<text x="14" y="139" font-size="14"></text></g><g transform="translate(354 0)"><defs></defs><g font-family="sans-serif"><g class="participant-lifeline" data-qualified-name="Human" data-entity-uid="part1" id="payment-flow-part1-lifeline" data-source-line="1"><g><title>..</title><rect x="23.5" y="89.068" width="8" height="157.824" fill="#000" fill-opacity="0"></rect><line x1="27" y1="89.068" x2="27" y2="246.892" style="stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5"></line></g></g><g class="participant-lifeline" data-qualified-name="Editor" data-entity-uid="part2" id="payment-flow-part2-lifeline" data-source-line="2"><g><title>draw.io ...</title><rect x="170.454" y="89.068" width="8" height="157.824" fill="#000" fill-opacity="0"></rect><line x1="173.954" y1="89.068" x2="173.954" y2="246.892" style="stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5"></line></g></g><g class="participant-lifeline" data-qualified-name="Host" data-entity-uid="part3" id="payment-flow-part3-lifeline" data-source-line="3"><g><title>.. UML ..</title><rect x="288.847" y="89.068" width="8" height="157.824" fill="#000" fill-opacity="0"></rect><line x1="292.347" y1="89.068" x2="292.347" y2="246.892" style="stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5"></line></g></g><g class="participant-lifeline" data-qualified-name="Model" data-entity-uid="part4" id="payment-flow-part4-lifeline" data-source-line="4"><g><title>...</title><rect x="506.765" y="89.068" width="8" height="157.824" fill="#000" fill-opacity="0"></rect><line x1="510.265" y1="89.068" x2="510.265" y2="246.892" style="stroke:#181818;stroke-width:0.5;stroke-dasharray:5,5"></line></g></g><g class="participant participant-head" data-qualified-name="Human" data-entity-uid="part1" id="payment-flow-part1-head" data-source-line="1"><text x="10" y="84.966" fill="#000" font-size="14">人类</text><ellipse cx="27" cy="18.5" rx="8" ry="8" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5"></ellipse><path d="M27,26.5 L27,53.5 M14,34.5 L40,34.5 M27,53.5 L14,68.5 M27,53.5 L40,68.5" style="stroke:#181818;stroke-width:0.5" fill="none"></path></g><g class="participant participant-head" data-qualified-name="Editor" data-entity-uid="part2" id="payment-flow-part2-head" data-source-line="2"><rect x="119.592" y="55" width="108.724" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="126.592" y="76.966" fill="#000" font-size="14">draw.io 编辑器</text></g><g class="participant participant-head" data-qualified-name="Host" data-entity-uid="part3" id="payment-flow-part3-head" data-source-line="3"><rect x="238.573" y="55" width="107.548" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="245.573" y="76.966" fill="#000" font-size="14">当前 UML 页面</text></g><g class="participant participant-head" data-qualified-name="Model" data-entity-uid="part4" id="payment-flow-part4-head" data-source-line="4"><rect x="482.265" y="55" width="56" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="489.265" y="76.966" fill="#000" font-size="14">大模型</text></g><g class="participant participant-tail" data-qualified-name="Human" data-entity-uid="part1" id="payment-flow-part1-tail" data-source-line="1"><text x="10" y="261.858" fill="#000" font-size="14">人类</text><ellipse cx="27" cy="274.46" rx="8" ry="8" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5"></ellipse><path d="M27,282.46 L27,309.46 M14,290.46 L40,290.46 M27,309.46 L14,324.46 M27,309.46 L40,324.46" style="stroke:#181818;stroke-width:0.5" fill="none"></path></g><g class="participant participant-tail" data-qualified-name="Editor" data-entity-uid="part2" id="payment-flow-part2-tail" data-source-line="2"><rect x="119.592" y="246.892" width="108.724" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="126.592" y="268.858" fill="#000" font-size="14">draw.io 编辑器</text></g><g class="participant participant-tail" data-qualified-name="Host" data-entity-uid="part3" id="payment-flow-part3-tail" data-source-line="3"><rect x="238.573" y="246.892" width="107.548" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="245.573" y="268.858" fill="#000" font-size="14">当前 UML 页面</text></g><g class="participant participant-tail" data-qualified-name="Model" data-entity-uid="part4" id="payment-flow-part4-tail" data-source-line="4"><rect x="482.265" y="246.892" width="56" height="33.068" fill="#E2E2F0" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><text x="489.265" y="268.858" fill="#000" font-size="14">大模型</text></g><g class="message" id="payment-flow-msg1" data-source-line="5"><polygon points="161.954,116.774,171.954,120.774,161.954,124.774,165.954,120.774" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><line x1="27" y1="120.774" x2="167.954" y2="120.774" style="stroke:#181818;stroke-width:1"></line><text x="34" y="114.965" fill="#000" font-size="13">修改节点、标签或连线</text></g><g class="message" id="payment-flow-msg2" data-source-line="6"><polygon points="280.347,148.48,290.347,152.48,280.347,156.48,284.347,152.48" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><line x1="173.954" y1="152.48" x2="286.347" y2="152.48" style="stroke:#181818;stroke-width:1"></line><text x="180.954" y="146.671" fill="#000" font-size="13">save / autosave</text></g><g class="message" id="payment-flow-msg3" data-source-line="7"><line x1="292.347" y1="184.186" x2="334.347" y2="184.186" style="stroke:#181818;stroke-width:1"></line><line x1="334.347" y1="184.186" x2="334.347" y2="197.186" style="stroke:#181818;stroke-width:1"></line><line x1="293.347" y1="197.186" x2="334.347" y2="197.186" style="stroke:#181818;stroke-width:1"></line><polygon points="303.347,193.186,293.347,197.186,303.347,201.186,299.347,197.186" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><text x="299.347" y="178.377" fill="#000" font-size="13">按稳定 cell ID 比较基线与当前 XML</text></g><g class="message" id="payment-flow-msg4" data-source-line="8"><polygon points="498.265,224.892,508.265,228.892,498.265,232.892,502.265,228.892" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><line x1="27" y1="228.892" x2="504.265" y2="228.892" style="stroke:#181818;stroke-width:1"></line><text x="34" y="223.083" fill="#000" font-size="13">复制结构化变更上下文</text></g></g></g></svg></div><figcaption class="artifact-foot"><div class="evidence">1 条证据引用 · user:多图交互编辑需求</div><button class="text-btn" data-evidence>证据</button><button class="text-btn" data-feedback>批注 / 请求修改</button></figcaption></figure>
+
+
+
+
+</div></section>
+<section class="panel" id="panel-editor-modules" data-panel="editor-modules"><div class="panel-info"><span class="badge proposal">提案，未实施</span><h2>编辑工作流的模块职责</h2><p class="reading">非时序图证明任意图都可走 PlantUML 编辑、局部预览和版本保存路径。</p></div><div class="panel-body">
+<figure class="artifact" data-diagram="editor-modules" data-panel-id="editor-modules"><div class="artifact-head"><h3>编辑工作流的模块职责</h3><div class="tools"><button class="btn small" data-zoom="out" aria-label="缩小">−</button><span class="zoom-label">适应</span><button class="btn small" data-zoom="in" aria-label="放大">＋</button><button class="btn small" data-zoom="fit">适应</button><button class="btn small" data-source>源码</button><button class="btn small" data-download>SVG</button></div></div><div class="diagram-viewport"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 738 238" preserveAspectRatio="xMidYMid meet" role="img" aria-label="编辑工作流的模块职责" data-diagram-id="editor-modules" data-diagram-type="CLASS"><g class="diagram-explanation" font-family="sans-serif" transform="translate(0 42.5)"><rect x="0" y="0" width="330" height="153" rx="5" fill="#f5f7f4" stroke="#d8ded9"/><text x="14" y="39" font-size="14"></text>
+<text x="14" y="64" font-size="16" font-weight="700">C2 每图独立修订链</text>
+<text x="14" y="89" font-size="14">原图不被覆盖；</text>
+<text x="14" y="114" font-size="14">其他图 SVG 保持不变。</text>
+<text x="14" y="139" font-size="14"></text></g><g transform="translate(354 0)"><defs></defs><g font-family="sans-serif"><g class="entity" data-qualified-name="RevisionStore" id="editor-modules-ent0001" data-source-line="1"><rect x="67.5" y="12" width="259.407" height="86.136" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><ellipse cx="148.126" cy="28" rx="11" ry="11" fill="#ADD1B2" style="stroke:#181818;stroke-width:1"></ellipse><path d="M151.094,33.641 Q150.516,33.938 149.876,34.078 Q149.235,34.234 148.532,34.234 Q146.032,34.234 144.704,32.594 Q143.391,30.938 143.391,27.813 Q143.391,24.688 144.704,23.031 Q146.032,21.375 148.532,21.375 Q149.235,21.375 149.876,21.531 Q150.532,21.688 151.094,21.984 L151.094,24.703 Q150.469,24.125 149.876,23.859 Q149.282,23.578 148.657,23.578 Q147.313,23.578 146.626,24.656 Q145.938,25.719 145.938,27.813 Q145.938,29.906 146.626,30.984 Q147.313,32.047 148.657,32.047 Q149.282,32.047 149.876,31.781 Q150.469,31.5 151.094,30.922 L151.094,33.641 Z " fill="#000"></path><text x="168.626" y="33.432" fill="#000" font-size="14">RevisionStore</text><line x1="68.5" y1="44" x2="325.907" y2="44" style="stroke:#181818;stroke-width:0.5"></line><line x1="68.5" y1="52" x2="325.907" y2="52" style="stroke:#181818;stroke-width:0.5"></line><g><ellipse cx="78.5" cy="67.034" rx="3" ry="3" fill="#84BE84" style="stroke:#038048;stroke-width:1"></ellipse></g><text x="87.5" y="70.966" fill="#000" font-size="14">append(diagramId, parentRevision)</text><g><ellipse cx="78.5" cy="86.102" rx="3" ry="3" fill="#84BE84" style="stroke:#038048;stroke-width:1"></ellipse></g><text x="87.5" y="90.034" fill="#000" font-size="14">read(diagramId)</text></g><g class="entity" data-qualified-name="LocalRenderer" id="editor-modules-ent0002" data-source-line="5"><rect x="6" y="155" width="191.675" height="67.068" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><ellipse cx="50.008" cy="171" rx="11" ry="11" fill="#ADD1B2" style="stroke:#181818;stroke-width:1"></ellipse><path d="M52.977,176.641 Q52.398,176.938 51.758,177.078 Q51.117,177.234 50.414,177.234 Q47.914,177.234 46.586,175.594 Q45.273,173.938 45.273,170.813 Q45.273,167.688 46.586,166.031 Q47.914,164.375 50.414,164.375 Q51.117,164.375 51.758,164.531 Q52.414,164.688 52.977,164.984 L52.977,167.703 Q52.352,167.125 51.758,166.859 Q51.164,166.578 50.539,166.578 Q49.195,166.578 48.508,167.656 Q47.82,168.719 47.82,170.813 Q47.82,172.906 48.508,173.984 Q49.195,175.047 50.539,175.047 Q51.164,175.047 51.758,174.781 Q52.352,174.5 52.977,173.922 L52.977,176.641 Z " fill="#000"></path><text x="70.454" y="176.432" fill="#000" font-size="14">LocalRenderer</text><line x1="7" y1="187" x2="196.675" y2="187" style="stroke:#181818;stroke-width:0.5"></line><line x1="7" y1="195" x2="196.675" y2="195" style="stroke:#181818;stroke-width:0.5"></line><g><ellipse cx="17" cy="210.034" rx="3" ry="3" fill="#84BE84" style="stroke:#038048;stroke-width:1"></ellipse></g><text x="26" y="213.966" fill="#000" font-size="14">patch(diagramId, source)</text></g><g class="entity" data-qualified-name="ModelManifest" id="editor-modules-ent0003" data-source-line="8"><rect x="216" y="155" width="151.706" height="67.068" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5" rx="2.5" ry="2.5"></rect><ellipse cx="240.509" cy="171" rx="11" ry="11" fill="#ADD1B2" style="stroke:#181818;stroke-width:1"></ellipse><path d="M243.478,176.641 Q242.9,176.938 242.259,177.078 Q241.619,177.234 240.916,177.234 Q238.416,177.234 237.087,175.594 Q235.775,173.938 235.775,170.813 Q235.775,167.688 237.087,166.031 Q238.416,164.375 240.916,164.375 Q241.619,164.375 242.259,164.531 Q242.916,164.688 243.478,164.984 L243.478,167.703 Q242.853,167.125 242.259,166.859 Q241.666,166.578 241.041,166.578 Q239.697,166.578 239.009,167.656 Q238.322,168.719 238.322,170.813 Q238.322,172.906 239.009,173.984 Q239.697,175.047 241.041,175.047 Q241.666,175.047 242.259,174.781 Q242.853,174.5 243.478,173.922 L243.478,176.641 Z " fill="#000"></path><text x="256.623" y="176.432" fill="#000" font-size="14">ModelManifest</text><line x1="217" y1="187" x2="366.706" y2="187" style="stroke:#181818;stroke-width:0.5"></line><line x1="217" y1="195" x2="366.706" y2="195" style="stroke:#181818;stroke-width:0.5"></line><g><ellipse cx="227" cy="210.034" rx="3" ry="3" fill="#84BE84" style="stroke:#038048;stroke-width:1"></ellipse></g><text x="236" y="213.966" fill="#000" font-size="14">current(diagramId)</text></g><g class="link" id="editor-modules-lnk4"><polygon points="125.594,154.841,134.107,149.888,128.522,150.788,127.622,145.203,125.594,154.841" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><path d="M166.418,98.331 C153.184,116.651 140.861,133.708 128.522,150.788" style="stroke:#181818;stroke-width:1" fill="none"></path><text x="155" y="131.897" fill="#000" font-size="13">先验证局部预览</text></g><g class="link" id="editor-modules-lnk5"><polygon points="275.801,154.85,275.059,145.029,273.432,150.447,268.014,148.82,275.801,154.85" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10"></polygon><path d="M237.912,98.235 C242.869,104.034 247.695,110.045 252,116 C260.751,128.103 266.683,137.903 273.432,150.447" style="stroke:#181818;stroke-width:1" fill="none"></path><text x="267" y="131.897" fill="#000" font-size="13">原子保存后发布</text></g></g></g></svg></div><figcaption class="artifact-foot"><div class="evidence">1 条证据引用 · user:多图交互编辑需求</div><button class="text-btn" data-evidence>证据</button><button class="text-btn" data-feedback>批注 / 请求修改</button></figcaption></figure>
+
+
+
+
+</div></section></main>
+<section class="prototype-lab" id="drawio-prototype" aria-labelledby="prototype-title">
+  <div class="prototype-intro"><div><span class="prototype-kicker">ONLINE INTERACTION PROTOTYPE</span><h2 id="prototype-title">改图，不再重新描述整张图</h2><p>在官方 draw.io 中实际编辑，保存后按稳定 cell ID 查看变化，并把结构化上下文交给大模型。</p></div><span class="prototype-flag">PROTOTYPE · 需联网</span></div>
+  <p class="boundary-note"><strong>受支持子集：时序图。</strong>仅导入 participant/actor 与 <code>A -&gt; B: message</code>。PlantUML 是只读基线；legend 等视觉说明保留原稿，不进入编辑模型。其他语法会在下方明确列出，绝不静默丢弃；不做无损双向转换或自动回写。</p>
+  <p class="boundary-note" id="import-warnings" hidden></p>
+  <section class="prototype-section"><div class="section-heading"><h3>原始 UML 与编辑起点</h3><p>两个来源都保留，避免把视觉相似误当成模型转换</p></div><div class="prototype-source"><pre id="baseline-plantuml"></pre><div class="baseline-preview" id="baseline-preview"></div></div></section>
+  <section class="prototype-section" id="drawio-section" data-diagram="payment-flow"><div class="section-heading"><h3>可编辑画布 · payment-flow</h3><p>embed.diagrams.net · 官方 JSON postMessage 协议</p></div>
+    <div class="editor-toolbar"><div class="editor-status" id="editor-status" role="status"><span id="editor-status-text">未启动</span></div><button class="proto-btn" id="sync-current" disabled>导出并同步当前版本</button><button class="proto-btn" id="download-xml">下载当前 .drawio</button></div>
+    <div class="editor-launch" id="editor-launch"><h4>由你决定何时连接</h4><p>启动后，本页才会加载第三方官方编辑器。图形 XML 通过浏览器 iframe 消息交换；不需要账号或后端。</p><button class="proto-btn primary" id="launch-editor">启动 draw.io 编辑</button><p class="privacy">需要访问 https://embed.diagrams.net。离线时仍可阅读原 UML 与 PlantUML。</p></div>
+    <div class="editor-error" id="editor-error" hidden>无法加载官方编辑器。请检查网络连接或内容拦截设置。<button class="proto-btn" id="retry-editor">重新连接</button></div>
+    <iframe class="drawio-frame" id="drawio-frame" title="draw.io UML 编辑器（联网原型）" hidden allow="clipboard-read; clipboard-write"></iframe>
+    <p class="unsaved-note" id="unsaved-note" hidden>画布有未保存修改。下方仍显示上一次同步的版本；请点击 draw.io 的 Save，或点击“导出并同步当前版本”。</p>
+    <details class="protocol-details"><summary>查看真实协议消息</summary><ol class="event-log" id="event-log"><li>尚未启动编辑器。</li></ol></details>
+  </section>
+  <section class="prototype-section"><div class="section-heading"><h3>与原始版本比较</h3><p id="change-count">与基线一致</p></div><div class="diff-tabs" role="tablist" aria-label="差异形式"><button role="tab" data-diff-tab="semantic" aria-selected="true">元素 / 连线变化</button><button role="tab" data-diff-tab="xml" aria-selected="false">XML 逐行比较</button></div><div id="semantic-panel" role="tabpanel"><ul class="change-list" id="change-list"></ul></div><div id="xml-panel" role="tabpanel" hidden><pre class="xml-diff" id="xml-diff"></pre></div></section>
+  <section class="prototype-section"><div class="section-heading"><h3>给大模型的变更上下文</h3><p>包含原 PlantUML、当前 XML、按 cell ID 的语义差异和官方 patch</p></div><textarea class="context-output" id="context-output" aria-label="可复制给大模型的结构化变更上下文" spellcheck="false"></textarea><div class="context-actions"><button class="proto-btn primary" id="copy-context">复制模型上下文</button><button class="proto-btn" id="download-context">下载 JSON 上下文</button></div></section>
+</section><div id="prototype-toast" class="prototype-toast" role="status" hidden></div>
+<div id="source-editor" class="source-editor" hidden><button class="drawer-backdrop" data-close-source aria-label="关闭源码编辑"></button><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="source-title"><div class="drawer-head"><h2 id="source-title">编辑 PlantUML · <span id="source-diagram-id"></span></h2><button class="btn" data-close-source>关闭</button></div><p id="source-revision" class="muted"></p><textarea id="source-text" aria-label="PlantUML 源码" spellcheck="false"></textarea><pre id="source-error" class="source-error" hidden></pre><button class="proto-btn primary" id="source-save">验证、更新预览并保存</button><p class="muted">仅替换此图；其他图 SVG 保持不变。保存到本机 .workspace，模型可读取 manifest。</p></aside></div><footer class="footer">图源和原始草稿内嵌于此文件。事实与推断分别标注，图本身不证明系统行为正确。<br>Answer with UML · 原始 UML 离线渲染；draw.io 原型仅在主动启动后联网</footer></div>
+<div id="drawer" hidden><button class="drawer-backdrop" aria-label="关闭抽屉"></button><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div class="drawer-head"><h2 id="drawer-title"></h2><button class="btn drawer-close">关闭</button></div><div id="drawer-content"></div></aside></div><div id="toast" class="toast" role="status" hidden></div>
+<script type="application/json" id="uml-document" data-encoding="base64">eyJmb3JtYXQiOjIsInNvdXJjZSI6Ii0tLVxudGl0bGU6IOS6uuS4juWkp+aooeWei+WmguS9leWbtOe7leWkmuW8oCBVTUwg5Zu+5rKf6YCaXG5sYXlvdXQ6IGV2aWRlbmNlXG4tLS1cblxuIyDnu5Porrpcblxu5q+P5byg5Zu+6YO96IO954us56uL5L+u5pS5IFBsYW50VU1MIOW5tuS/neWtmOacrOWcsOS/ruiuou+8m+WPl+aUr+aMgeeahOaXtuW6j+Wbvui/mOWPr+eUqCBkcmF3LmlvIOS/ruaUueWbvuW9ouOAguWOn+Wni+Wfuue6v+S4jeWPr+WPmO+8jOaooeWei+mAmui/h+acrOacuiBtYW5pZmVzdC9BUEkg6ZiF6K+75b2T5YmN54mI5pys44CCXG5cbiMjIOS6uuexu+S4juaooeWei+eahOWbvuW9ouWPjemmiCB7aWQ9cGF5bWVudC1mbG93fVxuXG5gYGBwbGFudHVtbFxuQHN0YXJ0dW1sXG5hY3RvciBIdW1hbiBhcyBcIuS6uuexu1wiXG5wYXJ0aWNpcGFudCBcImRyYXcuaW8g57yW6L6R5ZmoXCIgYXMgRWRpdG9yXG5wYXJ0aWNpcGFudCBcIuW9k+WJjSBVTUwg6aG16Z2iXCIgYXMgSG9zdFxucGFydGljaXBhbnQgXCLlpKfmqKHlnotcIiBhcyBNb2RlbFxuSHVtYW4gLT4gRWRpdG9yOiDkv67mlLnoioLngrnjgIHmoIfnrb7miJbov57nur9cbkVkaXRvciAtPiBIb3N0OiBzYXZlIC8gYXV0b3NhdmVcbkhvc3QgLT4gSG9zdDog5oyJ56iz5a6aIGNlbGwgSUQg5q+U6L6D5Z+657q/5LiO5b2T5YmNIFhNTFxuSHVtYW4gLT4gTW9kZWw6IOWkjeWItue7k+aehOWMluWPmOabtOS4iuS4i+aWh1xubGVnZW5kIGxlZnRcbiAgPGI+QzEg5L+d55WZ5Lik56eN5qih5Z6L6L6555WMPC9iPlxuICBQbGFudFVNTCDmmK/lj6ror7vor63kuYnln7rnur/vvJtcbiAgZHJhdy5pbyBYTUwg5piv5a6e6ZmF57yW6L6R5qih5Z6L44CCXG5lbmRsZWdlbmRcbkBlbmR1bWxcbmBgYFxuXG4+IHJlYWRpbmc6IOaXtuW6j+WbvuaUr+aMgSBQbGFudFVNTCDmupDnoIHlkowgZHJhdy5pbyDkuKTnp43lgJnpgInkv67orqLot6/lvoTjgIJcbj4gZXZpZGVuY2U6IHVzZXI65aSa5Zu+5Lqk5LqS57yW6L6R6ZyA5rGCXG4+IHN0YXR1czogcHJvcG9zYWxcblxuIyMg57yW6L6R5bel5L2c5rWB55qE5qih5Z2X6IGM6LSjIHtpZD1lZGl0b3ItbW9kdWxlc31cblxuYGBgcGxhbnR1bWxcbkBzdGFydHVtbFxuY2xhc3MgUmV2aXNpb25TdG9yZSB7XG4gICthcHBlbmQoZGlhZ3JhbUlkLCBwYXJlbnRSZXZpc2lvbilcbiAgK3JlYWQoZGlhZ3JhbUlkKVxufVxuY2xhc3MgTG9jYWxSZW5kZXJlciB7XG4gICtwYXRjaChkaWFncmFtSWQsIHNvdXJjZSlcbn1cbmNsYXNzIE1vZGVsTWFuaWZlc3Qge1xuICArY3VycmVudChkaWFncmFtSWQpXG59XG5SZXZpc2lvblN0b3JlIC0tPiBMb2NhbFJlbmRlcmVyIDog5YWI6aqM6K+B5bGA6YOo6aKE6KeIXG5SZXZpc2lvblN0b3JlIC0tPiBNb2RlbE1hbmlmZXN0IDog5Y6f5a2Q5L+d5a2Y5ZCO5Y+R5biDXG5sZWdlbmQgbGVmdFxuICA8Yj5DMiDmr4/lm77ni6znq4vkv67orqLpk748L2I+XG4gIOWOn+WbvuS4jeiiq+imhueblu+8m1xuICDlhbbku5blm74gU1ZHIOS/neaMgeS4jeWPmOOAglxuZW5kbGVnZW5kXG5AZW5kdW1sXG5gYGBcblxuPiByZWFkaW5nOiDpnZ7ml7bluo/lm77or4HmmI7ku7vmhI/lm77pg73lj6/otbAgUGxhbnRVTUwg57yW6L6R44CB5bGA6YOo6aKE6KeI5ZKM54mI5pys5L+d5a2Y6Lev5b6E44CCXG4+IGV2aWRlbmNlOiB1c2VyOuWkmuWbvuS6pOS6kue8lui+kemcgOaxglxuPiBzdGF0dXM6IHByb3Bvc2FsXG4iLCJtZXRhIjp7InRpdGxlIjoi5Lq65LiO5aSn5qih5Z6L5aaC5L2V5Zu057uV5aSa5bygIFVNTCDlm77msp/pgJoiLCJsYXlvdXQiOiJldmlkZW5jZSJ9LCJkaWFncmFtcyI6W3siaWQiOiJwYXltZW50LWZsb3ciLCJoYXNoIjoiOTVmZjU3NzhjNTNhMDIxZmI2ZTlmMTlhMTI2MzZhYTE5Zjc0YzQwNjFiYTZkMThlMDk4NmJjM2ZmOTM4YzI2OCIsInBhbmVsVGl0bGUiOiLkurrnsbvkuI7mqKHlnovnmoTlm77lvaLlj43ppogiLCJzdGF0dXMiOiJpbmZlcmVuY2UiLCJzb3VyY2VMaW5lIjoxMywiZW5kTGluZSI6Mjh9LHsiaWQiOiJlZGl0b3ItbW9kdWxlcyIsImhhc2giOiJhMTQ5N2U2M2NiNzk2Nzg2MDE0ZTAyYWNiNGI2NDI4OTEwYjc4ZjU5YzI5ODBkMTJiZGVmYjQ3OWJmYjRmNDJmIiwicGFuZWxUaXRsZSI6Iue8lui+keW3peS9nOa1geeahOaooeWdl+iBjOi0oyIsInN0YXR1cyI6ImluZmVyZW5jZSIsInNvdXJjZUxpbmUiOjM3LCJlbmRMaW5lIjo1Nn1dLCJjbGFpbXMiOlt7InBhbmVsSWQiOiJwYXltZW50LWZsb3ciLCJzdGF0dXMiOiJpbmZlcmVuY2UiLCJjbGFpbXMiOlt7InJlYWRpbmciOiLml7bluo/lm77mlK/mjIEgUGxhbnRVTUwg5rqQ56CB5ZKMIGRyYXcuaW8g5Lik56eN5YCZ6YCJ5L+u6K6i6Lev5b6E44CCIiwiZXZpZGVuY2UiOlt7InJhdyI6InVzZXI65aSa5Zu+5Lqk5LqS57yW6L6R6ZyA5rGCIiwicGF0aCI6InVzZXI65aSa5Zu+5Lqk5LqS57yW6L6R6ZyA5rGCIiwic3RhcnQiOjAsImVuZCI6MH1dLCJzdGF0dXMiOiJwcm9wb3NhbCJ9XX0seyJwYW5lbElkIjoiZWRpdG9yLW1vZHVsZXMiLCJzdGF0dXMiOiJpbmZlcmVuY2UiLCJjbGFpbXMiOlt7InJlYWRpbmciOiLpnZ7ml7bluo/lm77or4HmmI7ku7vmhI/lm77pg73lj6/otbAgUGxhbnRVTUwg57yW6L6R44CB5bGA6YOo6aKE6KeI5ZKM54mI5pys5L+d5a2Y6Lev5b6E44CCIiwiZXZpZGVuY2UiOlt7InJhdyI6InVzZXI65aSa5Zu+5Lqk5LqS57yW6L6R6ZyA5rGCIiwicGF0aCI6InVzZXI65aSa5Zu+5Lqk5LqS57yW6L6R6ZyA5rGCIiwic3RhcnQiOjAsImVuZCI6MH1dLCJzdGF0dXMiOiJwcm9wb3NhbCJ9XX1dLCJldmlkZW5jZSI6W119</script>
+<script>
+(() => {
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const toast = message => { const el = $('#toast'); el.textContent = message; el.hidden = false; setTimeout(() => { el.hidden = true; }, 2400); };
+  const close = () => { $('#drawer').hidden = true; $('#drawer-content').replaceChildren(); };
+  const escapeText = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const diagram = button => button.closest('figure')?.querySelector('svg[data-diagram-id]');
+  const openDrawer = (title, html) => { $('#drawer-title').textContent = title; $('#drawer-content').innerHTML = html; $('#drawer').hidden = false; $('.drawer-close').focus(); };
+  const getManifest = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0))));
+  const getSource = id => {
+    const manifest = getManifest();
+    const source = manifest.source;
+    const item = manifest.diagrams.find(diagram => diagram.id === id);
+    if (item?.sourceLine && item?.endLine) return source.split('\n').slice(item.sourceLine - 1, item.endLine - 1).join('\n');
+    return source;
+  };
+  const copy = async (text, message) => {
+    try { await navigator.clipboard.writeText(text); }
+    catch { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); document.execCommand('copy'); area.remove(); }
+    toast(message);
+  };
+  const setZoom = (figure, value) => {
+    const svg = $('svg', figure);
+    const frame = $('.diagram-viewport', figure);
+    const box = svg.viewBox.baseVal;
+    const available = Math.max(200, frame.clientWidth - 36);
+    const fit = Math.max(.35, Math.min(1, available / box.width));
+    const scale = value === 'fit' ? fit : value;
+    svg.style.width = (box.width * scale) + 'px';
+    svg.style.height = (box.height * scale) + 'px';
+    figure.dataset.zoom = String(value);
+    frame.setAttribute('tabindex', '0');
+    frame.setAttribute('role', 'region');
+    frame.setAttribute('aria-label', '可横向滚动的 UML 图');
+    $('.zoom-label', figure).textContent = value === 'fit' ? '适应' : Math.round(value * 100) + '%';
+  };
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.matches('.drawer-close, .drawer-backdrop')) close();
+    if (button.id === 'theme-toggle') {
+      const dark = document.documentElement.dataset.mode !== 'dark';
+      document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+      try { localStorage.setItem('uml-mode', dark ? 'dark' : 'light'); } catch {}
+    }
+    if (button.id === 'focus-toggle') {
+      const enabled = document.body.classList.toggle('focus');
+      button.setAttribute('aria-pressed', String(enabled));
+      if (!enabled) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
+    }
+    if (button.matches('[data-zoom]')) {
+      const figure = button.closest('figure');
+      const current = figure.dataset.zoom === 'fit' ? Math.max(.35, Math.min(1, Math.max(200, $('.diagram-viewport', figure).clientWidth - 36) / $('svg', figure).viewBox.baseVal.width)) : Number(figure.dataset.zoom || 1);
+      const action = button.dataset.zoom;
+      setZoom(figure, action === 'fit' ? 'fit' : Math.max(.4, Math.min(3, current + (action === 'in' ? .2 : -.2))));
+    }
+    if (button.matches('[data-source]')) {
+      const svg = diagram(button);
+      const id = svg?.dataset.diagramId;
+      const source = id ? getSource(id) : JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0)))).source;
+      openDrawer(id ? 'PlantUML 源码' : '完整原始草稿', '<p class="muted">diagramId: ' + escapeText(id || 'document') + '</p><pre class="source">' + escapeText(source) + '</pre><button class="primary" data-copy-source="' + escapeText(id || '') + '">复制源码</button>');
+    }
+    if (button.matches('[data-copy-source]')) {
+      const id = button.dataset.copySource;
+      const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0))));
+      copy(id ? getSource(id) : manifest.source, id ? 'PlantUML 源码已复制' : '完整草稿已复制');
+    }
+    if (button.matches('[data-download]')) {
+      const svg = diagram(button);
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = svg.dataset.diagramId + '.svg'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    if (button.matches('[data-feedback]')) {
+      const svg = diagram(button); const id = svg?.dataset.diagramId;
+      openDrawer('把这张图带回 Agent', '<p>反馈携带稳定 ID，Agent 可以只修改这张图。</p><label for="feedback-text">你的修改要求</label><textarea id="feedback-text" placeholder="例如：补充失败重试路径，只修改这张图。"></textarea><button class="primary" id="copy-feedback">复制反馈</button><p class="muted">目标：' + escapeText(id || 'document') + '</p>');
+      $('#copy-feedback').onclick = () => copy('diagram: ' + id + '\nrequest: ' + $('#feedback-text').value + '\nscope: replace-diagram-only', '反馈已复制，可粘贴回 Agent');
+    }
+    if (button.matches('[data-evidence]')) {
+      const panelId = button.closest('[data-panel]')?.dataset.panel;
+      const snapshots = getManifest().evidence.filter(item => item.panelId === panelId);
+      const claimGroup = getManifest().claims.find(group => group.panelId === panelId);
+      const claimHtml = claimGroup?.claims.length ? '<h3>论断与状态</h3>' + claimGroup.claims.map(claim => '<p><span class="badge ' + escapeText(claim.status || claimGroup.status) + '">' + escapeText(claim.status || claimGroup.status) + '</span> ' + escapeText(claim.reading) + '</p>').join('') : '';
+      const body = claimHtml + (snapshots.length ? snapshots.map(item =>
+        '<article class="snapshot"><h3>' + escapeText(item.path) + ':' + item.start + '–' + item.end + '</h3>' +
+        '<p class="muted">SHA-256 ' + escapeText(item.sha256.slice(0, 12)) + '… · 生成时快照，patch 不自动刷新</p>' +
+        '<pre class="source evidence-code">' + escapeText(item.content.split('\n').map((line, index) => String(item.start + index).padStart(4, ' ') + '  ' + line).join('\n')) + '</pre>' +
+        '<button class="btn" data-copy-evidence="' + escapeText(item.id) + '">复制代码快照</button></article>').join('') : '<p>这张图没有代码快照。旧版页面只保留文本引用，请重新 render 生成证据快照。</p>');
+      openDrawer('证据与可信度', '<p class="muted">文件内容来自生成时快照，不代表此后文件没有变化。</p>' + body);
+    }
+    if (button.matches('[data-copy-evidence]')) {
+      const item = getManifest().evidence.find(item => item.id === button.dataset.copyEvidence);
+      if (item) copy(item.content, '代码快照已复制');
+    }
+    if (button.matches('[data-diagram-link]')) {
+      const target = document.getElementById('panel-' + button.dataset.diagramLink);
+      if (!target) return;
+      $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = panel !== target; });
+      target.classList.add('focus-selected');
+      $$('figure', target).forEach(figure => setZoom(figure, 'fit'));
+      target.scrollIntoView({ block: 'start' });
+    }
+    if (button.id === 'show-all') $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { close(); if (document.body.classList.contains('focus')) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; }); } });
+  try { const saved = localStorage.getItem('uml-mode'); if (saved) document.documentElement.dataset.mode = saved; } catch {}
+  $$('figure').forEach(figure => setZoom(figure, 'fit'));
+  let resizeFrame;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => $$('figure').forEach(figure => { if (figure.dataset.zoom === 'fit') setZoom(figure, 'fit'); }));
+  });
+})();
+</script><script>(() => {
+  'use strict';
+
+  // PROTOTYPE: verify real draw.io edits -> semantic XML diff -> LLM context.
+  const EDITOR_ORIGIN = 'https://embed.diagrams.net';
+  const EDITOR_URL = EDITOR_ORIGIN + '/?embed=1&proto=json&spin=1&libraries=1&noSaveBtn=0&noExitBtn=1&saveAndExit=0&ui=kennedy&lang=zh';
+  const $ = (selector) => document.querySelector(selector);
+  const baselineSource = (() => {
+    const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0))));
+    const diagram = manifest.diagrams.find(item => item.id === manifest.diagrams[0]?.id);
+    return {
+      diagramId: diagram?.id || 'document',
+      plantUml: diagram ? manifest.source.split('\n').slice(diagram.sourceLine - 1, diagram.endLine - 1).join('\n') : manifest.source
+    };
+  })();
+
+  $('#baseline-plantuml').textContent = baselineSource.plantUml;
+  $('#baseline-preview').append($('svg[data-diagram-id]').cloneNode(true));
+
+  // PROTOTYPE subset: participant/actor declarations and simple directed messages only.
+  const xmlEscape = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const importSequence = source => {
+    const participants = new Map(), messages = [], unsupported = [];
+    let inLegend = false;
+    source.split('\n').forEach((raw, index) => {
+      const line = raw.trim();
+      if (/^legend\b/i.test(line)) { inLegend = true; return; }
+      if (/^endlegend\b/i.test(line)) { inLegend = false; return; }
+      if (inLegend || !line || /^@(?:start|end)uml\b/i.test(line)) return;
+      const participant = line.match(/^(actor|participant)\s+(?:"((?:[^"\\]|\\.)*)"|([\w.-]+))(?:\s+as\s+(?:"((?:[^"\\]|\\.)*)"|([\w.-]+)))?$/i);
+      if (participant) {
+        const first = participant[2] || participant[3], second = participant[4] || participant[5];
+        const alias = participant[3] ? first : second || first, label = participant[3] ? second || first : first;
+        if (!participants.has(alias)) participants.set(alias, { id: `participant-${alias}`, alias, label, kind: participant[1].toLowerCase() });
+        return;
+      }
+      const message = line.match(/^([\w.-]+)\s*->\s*([\w.-]+)\s*:\s*(.+)$/);
+      if (message) {
+        [message[1], message[2]].forEach(alias => {
+          if (!participants.has(alias)) participants.set(alias, { id: `participant-${alias}`, alias, label: alias, kind: 'participant' });
+        });
+        messages.push({ id: `message-${messages.length + 1}`, source: message[1], target: message[2], label: message[3] });
+        return;
+      }
+      unsupported.push({ line: index + 1, source: raw });
+    });
+    if (!participants.size || unsupported.length) return { unsupported, xml: null };
+    const participantsList = [...participants.values()];
+    const centers = new Map(participantsList.map((participant, index) => [participant.alias, 150 + index * 300]));
+    const messageY = index => 210 + index * 85;
+    const cells = participantsList.map(participant => {
+      const center = centers.get(participant.alias), width = 210, height = 50;
+      const style = participant.kind === 'actor' ? 'shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;' : 'rounded=0;whiteSpace=wrap;html=1;';
+      return `<mxCell id="${xmlEscape(participant.id)}" value="${xmlEscape(participant.label)}" style="${style}fillColor=#e8f1ed;strokeColor=#17685b;fontSize=16;" vertex="1" parent="1"><mxGeometry x="${center - width / 2}" y="40" width="${width}" height="${height}" as="geometry"/></mxCell><mxCell id="lifeline-${xmlEscape(participant.alias)}" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#78909c;dashed=1;collapsible=0;recursiveResize=0;connectable=1;" vertex="1" parent="1"><mxGeometry x="${center - 1}" y="90" width="2" height="470" as="geometry"/></mxCell>`;
+    });
+    messages.forEach((message, index) => {
+      const y = messageY(index), sourceX = centers.get(message.source), targetX = centers.get(message.target);
+      const self = message.source === message.target;
+      const source = `port-message-${index + 1}-source`, target = `port-message-${index + 1}-target`;
+      const port = (id, alias, portY) => `<mxCell id="${id}" value="" style="ellipse;html=1;fillColor=#17685b;strokeColor=none;connectable=1;" vertex="1" parent="lifeline-${xmlEscape(alias)}"><mxGeometry x="0.5" y="${(portY - 90) / 470}" width="4" height="4" relative="1" as="geometry"><mxPoint x="-2" y="-2" as="offset"/></mxGeometry></mxCell>`;
+      cells.push(port(source, message.source, y), port(target, message.target, self ? y + 28 : y));
+      const style = self ? 'edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;fontSize=14;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;' : 'edgeStyle=none;html=1;endArrow=block;fontSize=14;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;';
+      const points = self ? `<Array as="points"><mxPoint x="${sourceX + 65}" y="${y}"/><mxPoint x="${sourceX + 65}" y="${y + 28}"/></Array>` : '';
+      cells.push(`<mxCell id="${message.id}" value="${xmlEscape(message.label)}" style="${style}" edge="1" parent="1" source="${source}" target="${target}"><mxGeometry x="${self ? .25 : 0}" relative="1" as="geometry">${points}</mxGeometry></mxCell>`);
+    });
+    const pageWidth = Math.max(850, participantsList.length * 300 + 100);
+    return { unsupported, xml: `<mxGraphModel dx="1000" dy="650" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="${pageWidth}" pageHeight="600" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel>` };
+  };
+  let imported = importSequence(baselineSource.plantUml);
+  let initialXml = imported.xml;
+  if (!imported.xml) {
+    $('#import-warnings').hidden = false;
+    $('#import-warnings').textContent = '未导入结构：' + imported.unsupported.map(item => `第 ${item.line} 行 ${item.source}`).join('；') + '。为避免静默丢图，本原型不启动编辑器。';
+    $('#launch-editor').disabled = true;
+    $('#sync-current').disabled = true;
+    $('#download-xml').disabled = true;
+    $('#copy-context').disabled = true;
+    $('#download-context').disabled = true;
+    return;
+  }
+  let savedRevision = 0;
+  let savedPlantUml = baselineSource.plantUml;
+  let savedDrawio = null;
+
+  const state = {
+    phase: 'idle', baselineXml: initialXml, currentXml: initialXml, savedXml: initialXml,
+    baselineCells: null, currentCells: null, lastPatch: null, checksum: null,
+    pendingExport: null, loadTimer: null, events: []
+  };
+  const stripHtml = value => {
+    const template = document.createElement('template');
+    template.innerHTML = String(value || '').replace(/<br\s*\/?>/gi, '\n');
+    return template.content.textContent.trim();
+  };
+
+  // Pure data mapping: stable draw.io cell ids become reviewable node/edge facts.
+  const readCells = xml => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('draw.io 返回了无法解析的 XML');
+    const diagram = doc.querySelector('diagram');
+    if (diagram && !diagram.querySelector('mxGraphModel')) throw new Error('暂不支持压缩的 mxfile/diagram 回包；请导出未压缩 draw.io XML');
+    const cells = new Map();
+    doc.querySelectorAll('mxCell, object, UserObject').forEach(element => {
+      const cell = element.matches('mxCell') ? element : element.querySelector(':scope > mxCell');
+      if (!cell) return;
+      const id = element.getAttribute('id');
+      if (!id || id === '0' || id === '1') return;
+      const geometry = cell.querySelector(':scope > mxGeometry');
+      const x = geometry?.getAttribute('x'), y = geometry?.getAttribute('y');
+      const width = Number(geometry?.getAttribute('width')), height = Number(geometry?.getAttribute('height'));
+      cells.set(id, {
+        id, kind: cell.getAttribute('edge') === '1' ? 'edge' : cell.getAttribute('vertex') === '1' ? 'node' : 'other',
+        label: stripHtml(element.getAttribute('value')), source: cell.getAttribute('source') || null,
+        target: cell.getAttribute('target') || null, parent: cell.getAttribute('parent') || null,
+        position: x !== null && y !== null ? { x: Number(x), y: Number(y) } : null,
+        width: Number.isFinite(width) ? width : null, height: Number.isFinite(height) ? height : null,
+        style: cell.getAttribute('style') || ''
+      });
+    });
+    return cells;
+  };
+  const semanticDiff = (before, after) => {
+    const changes = [];
+    before.forEach((old, id) => {
+      const next = after.get(id);
+      if (!next) changes.push({ op: 'removed', id, kind: old.kind, label: old.label });
+      else {
+        const changed = {};
+        ['kind', 'label', 'source', 'target', 'parent', 'style'].forEach(key => { if (old[key] !== next[key]) changed[key] = { from: old[key], to: next[key] }; });
+        if (JSON.stringify(old.position) !== JSON.stringify(next.position)) changed.position = { from: old.position, to: next.position };
+        if (Object.keys(changed).length) changes.push({ op: 'updated', id, kind: next.kind, label: next.label, changed });
+      }
+    });
+    after.forEach((next, id) => { if (!before.has(id)) changes.push({ op: 'added', id, kind: next.kind, label: next.label, source: next.source, target: next.target }); });
+    const added = new Set(changes.filter(change => change.op === 'added').map(change => change.id));
+    const isLifeline = cell => cell?.kind === 'node' && cell.parent === '1' && !cell.label && /dashed=1/.test(cell.style) && cell.width <= 4 && cell.height >= 100 && cell.position;
+    const layoutCells = new Set();
+    const result = changes.filter(change => change.kind !== 'node' || !isLifeline((change.op === 'removed' ? before : after).get(change.id)) || !added.has(change.id)).map(change => {
+      const beforeCell = before.get(change.id), afterCell = after.get(change.id);
+      if (change.kind === 'edge') return { ...change, source: afterCell?.source ?? beforeCell?.source ?? null, target: afterCell?.target ?? beforeCell?.target ?? null };
+      if (change.op !== 'added' || change.kind !== 'node' || !afterCell.label || afterCell.parent !== '1' || !afterCell.position || !afterCell.width) return change;
+      const center = afterCell.position.x + afterCell.width / 2;
+      const candidates = [...after.values()].filter(cell => added.has(cell.id) && isLifeline(cell)).map(cell => ({ cell, distance: Math.abs(cell.position.x + cell.width / 2 - center) })).filter(item => item.distance <= 20).sort((a, b) => a.distance - b.distance);
+      if (candidates.length !== 1) return change;
+      const lifeline = candidates[0].cell;
+      const ports = [...after.values()].filter(cell => added.has(cell.id) && cell.kind === 'node' && cell.parent === lifeline.id && /ellipse/.test(cell.style));
+      layoutCells.add(lifeline.id);
+      ports.forEach(port => layoutCells.add(port.id));
+      return { ...change, kind: 'participant-candidate', candidateRole: 'inferred', layoutCellIds: [lifeline.id, ...ports.map(port => port.id)] };
+    }).filter(change => !layoutCells.has(change.id));
+    result.layoutCells = [...layoutCells];
+    return result;
+  };
+  // Deliberately linear: positional XML line comparison, not an LCS or minimal patch.
+  const lineDiff = (before, after) => {
+    const a = before.replace(/></g, '>\n<').split('\n'), b = after.replace(/></g, '>\n<').split('\n');
+    const lines = ['逐行位置比较；删除与新增分开显示，不是最小编辑补丁。'];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if (a[i] === b[i]) lines.push('  ' + (a[i] || ''));
+      else {
+        if (i < a.length) lines.push('- ' + a[i]);
+        if (i < b.length) lines.push('+ ' + b[i]);
+      }
+    }
+    return lines.join('\n');
+  };
+  const changeSummary = change => {
+    const name = change.label || change.id;
+    if (change.op === 'added') return `+ 新增${change.kind === 'edge' ? '连线' : '节点'} “${name}”`;
+    if (change.op === 'removed') return `− 删除${change.kind === 'edge' ? '连线' : '节点'} “${name}”`;
+    const descriptions = { label: '标签', source: '起点', target: '终点', position: '位置', style: '样式', parent: '父级', kind: '类型' };
+    return `~ ${name}：` + Object.keys(change.changed).map(key => descriptions[key] || key).join('、');
+  };
+  const modelContext = changes => JSON.stringify({
+    format: 'answer-with-uml/drawio-edit-context/v1', prototype: true, diagramId: baselineSource.diagramId,
+    editingModel: 'draw.io mxGraph XML', conversion: 'none: PlantUML is a read-only baseline, not regenerated from draw.io',
+    comparison: { from: 'drawio-baseline', to: 'persisted-candidate', cellIdentity: 'stable draw.io mxCell/object id' },
+    revision: savedRevision, drawioStatus: savedDrawio?.status || null,
+    baseline: { plantUml: savedPlantUml, drawioXml: state.baselineXml },
+    current: { drawioXml: state.savedXml },
+    changes, editorDiffSync: state.phase === 'dirty' && state.lastPatch ? { status: 'unsaved-diagnostic', patch: state.lastPatch, checksum: state.checksum } : null,
+    instruction: 'Review changes by cell id. Do not infer that baseline PlantUML has been updated. Propose either a revised PlantUML source or further draw.io edits, explicitly identifying the target model.'
+  }, null, 2);
+
+  const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const toast = message => { const element = $('#prototype-toast'); element.textContent = message; element.hidden = false; setTimeout(() => { element.hidden = true; }, 3200); };
+  const setStatus = (phase, message) => {
+    state.phase = phase;
+    $('#editor-status').dataset.state = phase;
+    $('#editor-status-text').textContent = message;
+    $('#sync-current').disabled = !['ready', 'dirty', 'save-error'].includes(phase);
+    const exportsDisabled = ['dirty', 'saving', 'exporting', 'loading', 'save-error'].includes(phase);
+    $('#copy-context').disabled = $('#download-context').disabled = $('#download-xml').disabled = exportsDisabled;
+  };
+  const logEvent = (name, detail) => {
+    state.events.unshift({ name, detail: detail || '', time: new Date().toLocaleTimeString('zh-CN', { hour12: false }) });
+    state.events.length = Math.min(state.events.length, 6);
+    $('#event-log').innerHTML = state.events.map(event => `<li><code>${escape(event.name)}</code><span>${escape(event.detail)}</span><time>${escape(event.time)}</time></li>`).join('');
+  };
+  const renderDiff = () => {
+    const changes = semanticDiff(state.baselineCells, state.currentCells);
+    $('#change-count').textContent = state.phase === 'saving' ? '候选已导出，正在保存到本机' : state.phase === 'save-error' ? '候选未落盘；可重试保存' : changes.length ? `已保存候选：${changes.length} 项变化` : '已保存候选：与基线一致';
+    $('#change-list').innerHTML = changes.length ? changes.map(change => `<li class="change ${change.op}"><code>${escape(change.id)}</code> ${escape(changeSummary(change))}</li>`).join('') : '<li class="empty">尚未产生差异。请在画布中修改标签、移动节点或增删连线，再点击编辑器右上方 Save。</li>';
+    $('#context-output').value = modelContext(changes);
+    $('#xml-diff').textContent = lineDiff(state.baselineXml, state.currentXml);
+    setStatus(state.phase, $('#editor-status-text').textContent);
+    return changes;
+  };
+  const setCurrent = xml => {
+    state.currentXml = xml;
+    state.currentCells = readCells(xml);
+    $('#xml-diff').textContent = lineDiff(state.baselineXml, xml);
+    return semanticDiff(state.baselineCells, state.currentCells);
+  };
+  const saveVersion = async (xml, sourceEvent) => {
+    if (!xml) {
+      setStatus('dirty', `${sourceEvent} 回包缺少 XML · 已保留上一次同步版本`);
+      logEvent(`${sourceEvent}-error`, '缺少 XML，没有伪造同步');
+      return;
+    }
+    try { setCurrent(xml); }
+    catch (error) {
+      setStatus('dirty', `无法同步：${error.message} · 已保留上一次同步版本`);
+      logEvent(`${sourceEvent}-error`, error.message);
+      return;
+    }
+    state.savedXml = xml;
+    setStatus('saving', '候选已导出 · 正在保存到本机');
+    const changes = renderDiff();
+    const unmapped = changes.filter(change => change.kind === 'edge' && (!change.source || !change.target || (change.op === 'updated' && (change.changed.source || change.changed.target))));
+    $('#unsaved-note').hidden = true;
+    logEvent(sourceEvent, changes.length ? `真实 XML 已导出，${changes.length} 项语义变化；等待落盘` : '真实 XML 已导出，无差异；等待落盘');
+    try {
+      await persistCandidate(changes, unmapped);
+      state.lastPatch = null;
+      state.checksum = null;
+      setStatus('ready', changes.length ? `已保存候选 · ${changes.length} 项变化` : '已保存候选 · 与基线一致');
+      renderDiff();
+    } catch (error) {
+      setStatus('save-error', `XML 已导出但未落盘：${error.message} · 点击导出重试保存`);
+      renderDiff();
+      toast(error.message);
+    }
+  };
+  const markDirty = (xml, patch, checksum) => {
+    state.lastPatch = patch || null;
+    state.checksum = checksum || null;
+    setStatus('dirty', '画布有未同步修改 · Save 或导出以更新差异');
+    $('#unsaved-note').hidden = false;
+    if (!xml) {
+      logEvent('autosave', `收到官方 patch${checksum ? ' · ' + String(checksum).slice(0, 12) : ''}；无 XML，保留上次同步差异`);
+      return;
+    }
+    try {
+      const canvasCells = readCells(xml);
+      const canvasChanges = semanticDiff(state.baselineCells, canvasCells);
+      $('#change-count').textContent = `画布有 ${canvasChanges.length} 项未同步变化；下方仍是上次已同步版本`;
+      logEvent('autosave', `收到 XML + patch + checksum；未同步画布有 ${canvasChanges.length} 项变化`);
+    } catch (error) {
+      logEvent('autosave-error', error.message + '；保留上次同步差异');
+    }
+  };
+  const persistCandidate = async (changes, unmappedChanges) => {
+    const response = await fetch(`/api/documents/main/diagrams/${encodeURIComponent(baselineSource.diagramId)}/revisions`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'drawio-candidate', parentRevision: savedRevision, xml: state.savedXml, semanticDiff: changes, unmappedChanges })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '候选修订保存失败');
+    savedRevision = data.current.revision;
+    savedDrawio = data.current.drawio;
+    document.querySelector(`[data-source-status="${baselineSource.diagramId}"]`).textContent = `draw.io 候选 r${savedRevision} · PlantUML 未自动更新`;
+    toast(`候选修订 ${savedRevision} 已保存；PlantUML 未自动转换`);
+  };
+  const send = message => $('#drawio-frame').contentWindow.postMessage(JSON.stringify(message), EDITOR_ORIGIN);
+  const startEditor = () => {
+    clearTimeout(state.loadTimer);
+    setStatus('loading', '正在连接官方 draw.io 编辑器…');
+    $('#editor-launch').hidden = true;
+    $('#editor-error').hidden = true;
+    $('#drawio-frame').hidden = false;
+    $('#drawio-frame').src = EDITOR_URL;
+    state.loadTimer = setTimeout(() => {
+      if (state.phase === 'loading') {
+        setStatus('error', '编辑器连接超时。请检查网络与 embed.diagrams.net 的可访问性后重试。');
+        $('#editor-error').hidden = false;
+        $('#editor-launch').hidden = false;
+        $('#drawio-frame').hidden = true;
+        logEvent('timeout', '未收到 init；没有伪造保存或差异');
+      }
+    }, 25000);
+  };
+  const exportCurrent = () => {
+    if (state.phase === 'save-error') {
+      saveVersion(state.savedXml, 'retry-save');
+      return;
+    }
+    if (!['ready', 'dirty'].includes(state.phase)) return;
+    setStatus('exporting', '正在从编辑器导出当前 XML…');
+    send({ action: 'export', format: 'xml' });
+    clearTimeout(state.pendingExport);
+    state.pendingExport = setTimeout(() => {
+      if (state.phase === 'exporting') { setStatus('dirty', '导出超时 · 保留上一次同步版本，请重试'); $('#unsaved-note').hidden = false; logEvent('export-timeout', '没有使用旧内容伪造同步'); }
+    }, 15000);
+  };
+
+  window.addEventListener('message', event => {
+    if (event.origin !== EDITOR_ORIGIN || event.source !== $('#drawio-frame').contentWindow || typeof event.data !== 'string') return;
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (message.event === 'init') {
+      clearTimeout(state.loadTimer);
+      send({ action: 'load', xml: state.savedXml, autosave: 1, diffSync: true, fit: 1, maxFitScale: 1, title: baselineSource.diagramId + ' · PROTOTYPE', noSaveBtn: 0, noExitBtn: 1 });
+      logEvent('init', '来源和 iframe 已校验；发送 load + autosave + diffSync');
+    } else if (message.event === 'load') {
+      clearTimeout(state.loadTimer);
+      state.checksum = message.checksum || null;
+      state.lastPatch = null;
+      setStatus('ready', '编辑器已就绪 · 尚未修改');
+      logEvent('load', `官方画布已加载${message.checksum ? ' · checksum ' + String(message.checksum).slice(0, 12) : ''}`);
+    } else if (message.event === 'autosave') {
+      markDirty(message.xml, message.patch, message.checksum);
+    } else if (message.event === 'save') {
+      clearTimeout(state.pendingExport);
+      saveVersion(message.xml, 'save');
+    } else if (message.event === 'export' && message.format === 'xml') {
+      clearTimeout(state.pendingExport);
+      saveVersion(message.xml, 'export');
+    } else if (message.event === 'exit') {
+      setStatus('dirty', '画布已退出；未保存的编辑不会进入当前版本');
+      logEvent('exit', `modified=${message.modified}`);
+    }
+  });
+
+  const download = (name, text, type) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const link = document.createElement('a'); link.href = url; link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const copy = async () => {
+    const text = $('#context-output').value;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const area = document.createElement('textarea'); area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.focus(); area.select(); const copied = document.execCommand('copy'); area.remove();
+      if (!copied) { toast('浏览器拒绝剪贴板访问；请在文本框中全选复制'); return; }
+    }
+    toast('结构化变更上下文已复制，可粘贴给大模型'); logEvent('context-copy', '复制的是当前已同步版本');
+  };
+  $('#launch-editor').addEventListener('click', startEditor);
+  $('#retry-editor').addEventListener('click', startEditor);
+  $('#sync-current').addEventListener('click', exportCurrent);
+  $('#copy-context').addEventListener('click', copy);
+  $('#download-context').addEventListener('click', () => { download(baselineSource.diagramId + '-edit-context.json', $('#context-output').value, 'application/json'); logEvent('context-download', '下载当前已同步版本'); });
+  $('#download-xml').addEventListener('click', () => download(baselineSource.diagramId + '-current.drawio', state.savedXml, 'application/xml'));
+  document.querySelectorAll('[data-diff-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-diff-tab]').forEach(tab => tab.setAttribute('aria-selected', String(tab === button)));
+    $('#semantic-panel').hidden = button.dataset.diffTab !== 'semantic';
+    $('#xml-panel').hidden = button.dataset.diffTab !== 'xml';
+  }));
+
+  window.UMLPrototypeDrawio = { semanticDiff, readCells, importSequence };
+  state.baselineCells = readCells(initialXml);
+  state.currentCells = state.baselineCells;
+  renderDiff();
+  setStatus('idle', '未启动 · 原始 UML 仍可离线阅读');
+  const recover = async () => {
+    $('#launch-editor').disabled = true;
+    setStatus('loading', '正在读取当前 PlantUML 与 draw.io 候选…');
+    try {
+      const response = await fetch(`/api/documents/main/diagrams/${encodeURIComponent(baselineSource.diagramId)}`);
+      const data = await response.json();
+      if (!response.ok || !data.current) throw new Error(data.error || '无法读取当前版本');
+      savedRevision = data.current.revision;
+      savedPlantUml = data.current.plantUml;
+      savedDrawio = data.current.drawio;
+      $('#baseline-plantuml').textContent = savedPlantUml;
+      imported = importSequence(savedPlantUml);
+      if (!imported.xml) {
+        $('#import-warnings').hidden = false;
+        $('#import-warnings').textContent = '当前 PlantUML 未完整导入支持子集：' + imported.unsupported.map(item => `第 ${item.line} 行 ${item.source}`).join('；');
+        setStatus('error', '当前图源不支持 draw.io；PlantUML 编辑仍可用');
+        $('#download-xml').disabled = true;
+        return;
+      }
+      initialXml = imported.xml;
+      state.baselineXml = initialXml;
+      state.savedXml = savedDrawio?.status === 'current' && savedDrawio.xml ? savedDrawio.xml : initialXml;
+      state.currentXml = state.savedXml;
+      state.lastPatch = null;
+      state.checksum = null;
+      state.baselineCells = readCells(initialXml);
+      state.currentCells = readCells(state.currentXml);
+      if (savedDrawio?.status !== 'current') {
+        $('#drawio-frame').hidden = true;
+        $('#drawio-frame').removeAttribute('src');
+        $('#editor-launch').hidden = false;
+        $('#editor-error').hidden = true;
+      }
+      $('#baseline-preview').replaceChildren($(`svg[data-diagram-id="${baselineSource.diagramId}"]`).cloneNode(true));
+      renderDiff();
+      if (savedDrawio?.status === 'current') {
+        setStatus('idle', `已恢复 draw.io 候选 r${savedDrawio.revision} · PlantUML 未自动更新`);
+        document.querySelector(`[data-source-status="${baselineSource.diagramId}"]`).textContent = `draw.io 候选 r${savedDrawio.revision} · PlantUML 未自动更新`;
+      } else if (savedDrawio?.status === 'stale') {
+        setStatus('idle', '旧 draw.io 候选已过期 · 启动时使用当前 PlantUML 重建');
+      } else setStatus('idle', `已读取 PlantUML revision ${savedRevision} · 可启动编辑`);
+      $('#launch-editor').disabled = false;
+    } catch (error) {
+      setStatus('error', `恢复失败：${error.message}`);
+      $('#import-warnings').hidden = false;
+      $('#import-warnings').textContent = error.message;
+    }
+  };
+  $('#launch-editor').disabled = true;
+  document.addEventListener('prototype-source-saved', event => {
+    if (event.detail?.diagramId === baselineSource.diagramId) recover();
+  });
+  recover();
+})();
+</script><script>(() => {
+  'use strict';
+  const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(document.querySelector('#uml-document').textContent), c => c.charCodeAt(0))));
+  const revisions = new Map();
+  const escape = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const toast = message => { const element = document.querySelector('#prototype-toast'); element.textContent = message; element.hidden = false; setTimeout(() => { element.hidden = true; }, 3000); };
+
+  // Per-diagram source editing shares the existing stable figure/diagram ID seam.
+  manifest.diagrams.forEach(diagram => {
+    const figure = document.querySelector(`figure[data-diagram="${diagram.id}"]`);
+    if (!figure) return;
+    const status = document.createElement('span');
+    status.className = 'source-revision';
+    status.dataset.sourceStatus = diagram.id;
+    status.textContent = '读取当前 revision…';
+    const edit = document.createElement('button');
+    edit.className = 'btn small';
+    edit.dataset.editUml = diagram.id;
+    edit.textContent = '编辑 UML';
+    figure.querySelector('.tools').append(edit, status);
+    fetch(`/api/documents/main/diagrams/${encodeURIComponent(diagram.id)}`).then(response => response.json()).then(data => {
+      if (!data.current) return;
+      revisions.set(diagram.id, data.current.revision);
+      status.textContent = data.current.revision ? `已保存 revision ${data.current.revision}` : '基线 · 未保存修改';
+    }).catch(() => { status.textContent = '无法读取 revision · 点击编辑重试'; });
+  });
+
+  let openToken = 0;
+  let currentOpenId = null;
+  const close = () => {
+    openToken++;
+    currentOpenId = null;
+    document.querySelector('#source-editor').hidden = true;
+  };
+  const open = async id => {
+    const token = ++openToken;
+    currentOpenId = id;
+    const response = await fetch(`/api/documents/main/diagrams/${encodeURIComponent(id)}`);
+    const data = await response.json();
+    if (token !== openToken || currentOpenId !== id) return;
+    if (!response.ok) throw new Error(data.error || '无法读取当前版本');
+    document.querySelector('#source-save').disabled = false;
+    revisions.set(id, data.current.revision);
+    document.querySelector('#source-diagram-id').textContent = id;
+    document.querySelector('#source-text').value = data.current.plantUml;
+    document.querySelector('#source-revision').textContent = `revision ${data.current.revision}`;
+    document.querySelector('#source-error').hidden = true;
+    document.querySelector('#source-editor').hidden = false;
+    document.querySelector('#source-text').focus();
+  };
+  document.addEventListener('click', async event => {
+    const edit = event.target.closest('[data-edit-uml]');
+    if (edit) {
+      try { await open(edit.dataset.editUml); }
+      catch (error) { toast(error.message); }
+    }
+    if (event.target.closest('[data-close-source]')) close();
+  });
+  document.querySelector('#source-save').addEventListener('click', async () => {
+    const id = document.querySelector('#source-diagram-id').textContent;
+    const token = openToken;
+    const parentRevision = revisions.get(id);
+    const plantUml = document.querySelector('#source-text').value;
+    const status = document.querySelector(`[data-source-status="${id}"]`);
+    const button = document.querySelector('#source-save');
+    button.disabled = true;
+    status.textContent = '正在渲染并保存…';
+    try {
+      const response = await fetch(`/api/documents/main/diagrams/${encodeURIComponent(id)}/revisions`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ parentRevision, plantUml })
+      });
+      const data = await response.json();
+      if (token !== openToken || currentOpenId !== id) {
+        if (response.ok) {
+          revisions.set(id, data.current.revision);
+          document.querySelector(`figure[data-diagram="${id}"] .diagram-viewport`).innerHTML = data.svg;
+          document.querySelector(`[data-source-status="${id}"]`).textContent = `已保存 revision ${data.current.revision}`;
+        }
+        return;
+      }
+      if (!response.ok) {
+        const error = new Error(data.error || '保存失败');
+        error.diagnostics = data.diagnostics;
+        throw error;
+      }
+      revisions.set(id, data.current.revision);
+      document.querySelector('#source-revision').textContent = `revision ${data.current.revision}`;
+      document.querySelector('#source-error').hidden = true;
+      const figure = document.querySelector(`figure[data-diagram="${id}"]`);
+      figure.querySelector('.diagram-viewport').innerHTML = data.svg;
+      figure.dataset.zoom = 'fit';
+      figure.dispatchEvent(new Event('prototype-rendered', { bubbles: true }));
+      status.textContent = `已保存 revision ${data.current.revision}`;
+      toast(`${id} 已保存；模型可读取本机 manifest`);
+      document.dispatchEvent(new CustomEvent('prototype-source-saved', { detail: { diagramId: id, revision: data.current.revision } }));
+      close();
+    } catch (error) {
+      const diagnostic = document.querySelector('#source-error');
+      const details = Array.isArray(error.diagnostics) ? error.diagnostics.map(item => item.message || item).join('\n') : error.diagnostics;
+      diagnostic.textContent = details || error.message;
+      diagnostic.hidden = false;
+      status.textContent = '保存失败 · 旧预览和磁盘版本未变';
+    } finally { if (token === openToken) button.disabled = false; }
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  window.UMLPrototypeSource = { open, revisions, escape };
+})();
+</script></body></html>
