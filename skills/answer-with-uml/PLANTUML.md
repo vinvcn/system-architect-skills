@@ -55,10 +55,10 @@ participant "Payment Gateway" as Gateway
 
 Customer -> Checkout : submit(order)
 Checkout -> Gateway : authorize(command)
-alt [payment approved]
+alt payment approved
   Gateway --> Checkout : receipt
   Checkout --> Customer : confirmation
-else [else]
+else else
   Gateway --> Checkout : decline(reason)
   Checkout --> Customer : rejection(reason)
 end
@@ -67,11 +67,15 @@ end
 
 `->` 发送 message，`-->` 常用于 return message。它们不足以单独证明完整 transaction 或精确 timing。使用 `activate` / `deactivate` 表达 execution，使用 `create` 与 `destroy` 表达 lifecycle；不要混为一谈。
 
-常用 fragments：`alt` / `else`、`opt`、`loop`、`par`，每个以 `end` 关闭。Guards 写在 fragment operand label 中，例如 `alt [payment approved]`。`else [else]` 使用 UML else guard，其含义是其他 guards 的析取的否定。只为当前问题需要的路径添加 fragments。
+用 `alt` / `else` 表达备选路径，`opt` 表达条件执行，`loop` 表达重复，`par` 表达并行。每个片段用 `end` 关闭。示例中 `else else` 的第二个 `else` 是守卫条件，表示其他分支的条件都不成立。
+
+**时序图片段直接写条件**，如 `opt job.state == "queued"`。PlantUML 会自动显示 `[job.state == "queued"]`。手写外层方括号会形成双括号链接，导致条件开头被当成链接地址。旧稿中单独用一对方括号包住的简单条件由 CLI 在渲染时兼容，原稿保留。状态机的转换仍写作 `trigger [guard] / effect`。
 
 ### 参与者的纵向边界
 
-用 `box` 与 `end box` 把同一边界的参与者排在一起。声明完所有分组后再写消息。每个分组都有标题、可辨认的外框和比内部节点浅的背景。每个模块仍有自己的生命线。一个视图只选一个有证据支持的维度。
+一个视图只选一个有证据支持的维度。只有代码依据时按模块分组，不能从容器名推断微服务或物理主机，也不要把本地适配器和远程服务画在同一个部署单元。
+
+有依据时默认用 `box` 与 `end box` 把同一边界的参与者排在一起。声明完所有分组后再写消息。每个分组都有标题、可辨认的外框和比内部节点浅的背景。每个模块仍有自己的生命线。
 
 | 读者关注的问题 | 分组依据 | 标题示例 |
 | --- | --- | --- |
@@ -100,7 +104,7 @@ Runner --> Job : 执行结果
 @enduml
 ```
 
-正文用 `> reading: C1 异步提交｜页面投递任务 ID，执行由 worker 接管。` 关联跨界消息。为 C2 单独写一条说明，并为两条说明分别补上证据和状态。
+用于离线 HTML 时，按 [图文叙事与草稿](NARRATIVE.md) 为 C1 和 C2 各写一条说明，分别补上证据和状态。
 
 `box` 只标明参与者归属，不改变消息收发、顺序或并发语义。边界标题不能充当消息端点。时间阶段用 `group`，条件路径用 `alt`，按职责组织活动节点才用 Activity 的 `|泳道|`。缺少边界证据时说明未知，不猜测主机、进程或微服务归属。
 

@@ -7,6 +7,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from html import unescape
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "answer-with-uml"
@@ -67,6 +68,10 @@ def manifest(html):
     return json.loads(base64.b64decode(encoded))
 
 
+def svg_labels(html):
+    return [unescape(t) for t in re.findall(r"<text\b[^>]*>([^<]+)</text>", html)]
+
+
 class Reader(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -78,8 +83,8 @@ class Reader(unittest.TestCase):
         )
         self.page = self.root / "test.html"
 
-    def cli(self, *args, text, ok=True):
-        result = subprocess.run(
+    def run_cli(self, *args, text=None):
+        return subprocess.run(
             ["node", CLI, *args],
             check=False,
             input=text,
@@ -87,12 +92,128 @@ class Reader(unittest.TestCase):
             capture_output=True,
             encoding="utf8",
         )
+
+    def cli(self, *args, text, ok=True):
+        result = self.run_cli(*args, text=text)
         self.assertEqual(result.returncode == 0, ok, result.stderr or result.stdout)
         return json.loads(result.stdout if ok else result.stderr)
 
     def render(self, draft=DRAFT):
         self.cli("render", "-", "--no-open", "-o", self.page, text=draft)
         return self.page.read_text(encoding="utf8")
+
+    def test_opt_guard(self):
+        draft = """## 导出任务 {id=export}
+
+~~~plantuml
+@startuml
+opt [job.state == "queued"]
+  A -> B : export
+end
+@enduml
+~~~
+"""
+        html = self.render(draft)
+        self.assertIn('[job.state == "queued"]', svg_labels(html))
+        self.assertEqual(manifest(html)["source"], draft)
+
+    def test_sequence_fragment_guards(self):
+        draft = """## 支付 {id=payment}
+~~~plantuml
+@startuml
+alt [payment approved]
+  opt #LightBlue [任务状态为 queued]
+    A -> B : export
+  end
+else [payment declined]
+  B -> A : reject
+end
+loop retries < 3
+  A -> B : retry
+end
+opt [[#export-docs Export docs]]
+  A -> B : read
+end
+note over A
+opt [literal note text]
+end note
+@enduml
+~~~
+"""
+        html = self.render(draft)
+        labels = svg_labels(html)
+        self.assertIn('href="#export-docs"', html)
+        for expected in (
+            "[payment approved]",
+            "[任务状态为 queued]",
+            "[payment declined]",
+            "[retries < 3]",
+            "Export docs",
+            "opt [literal note text]",
+        ):
+            self.assertIn(expected, labels)
+
+    def test_guard_links_survive_check_and_patch(self):
+        flow = """@startuml
+opt [C7 任务就绪]
+  Web -> Job : submit
+end
+@enduml"""
+        draft = DRAFT.split("## 哪个模块执行？")[0].replace(FLOW, flow)
+        self.cli("check", "-", text=draft)
+        self.render(draft)
+        revised = flow.replace("任务就绪", "已收到任务")
+        self.cli("patch", self.page, "--diagram", "flow", "--stdin", text=revised)
+        saved = self.page.read_text(encoding="utf8")
+        self.assertIn("[C7 已收到任务]", svg_labels(saved))
+        self.assertEqual(manifest(saved)["source"], draft.replace(flow, revised))
+
+    def test_narrative_example(self):
+        guide = (SKILL / "NARRATIVE.md").read_text(encoding="utf8")
+        draft = guide.split("~~~markdown\n", 1)[1].split("\n~~~", 1)[0]
+        self.cli("check", "-", text=draft)
+        data = manifest(self.render(draft))
+        self.assertEqual([story["id"] for story in data["stories"]], ["payment-flow"])
+        self.assertEqual([n["key"] for n in data["stories"][0]["notes"]], ["C1", "C2"])
+        self.assertEqual(data["evidence"], [])
+
+    def test_extract_then_refresh_evidence(self):
+        original = self.render()
+        flow = self.run_cli("extract", self.page, "--diagram", "flow")
+        self.assertEqual(flow.returncode, 0, flow.stderr)
+        self.assertEqual(flow.stdout, FLOW)
+        self.assertEqual(self.page.read_text(encoding="utf8"), original)
+
+        revised = flow.stdout.replace("submit", "enqueue")
+        self.cli("patch", self.page, "--diagram", "flow", "--stdin", text=revised)
+        self.source.write_text("pass\ndef updated():\n    return 42", encoding="utf8")
+        draft = self.run_cli("extract", self.page)
+        self.assertEqual(draft.returncode, 0, draft.stderr)
+        self.assertEqual(draft.stdout, DRAFT.replace(FLOW, revised))
+        self.assertEqual(
+            self.run_cli("extract", self.page, "--diagram", "flow").stdout, revised
+        )
+
+        self.cli("check", "-", text=draft.stdout)
+        refreshed = manifest(self.render(draft.stdout))
+        self.assertIn(revised, refreshed["source"])
+        self.assertIn("def updated()", refreshed["evidence"][0]["content"])
+
+    def test_extract_fails_without_writing(self):
+        original = self.render()
+        missing = self.run_cli("extract", self.page, "--diagram", "absent")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertEqual(missing.stdout, "")
+        diagnostic = json.loads(missing.stderr)["diagnostics"][0]
+        self.assertEqual(diagnostic["diagramId"], "absent")
+        self.assertIn("flow", diagnostic["hint"])
+        self.assertEqual(self.page.read_text(encoding="utf8"), original)
+
+        self.page.write_text("<html></html>", encoding="utf8")
+        invalid = self.run_cli("extract", self.page)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertEqual(invalid.stdout, "")
+        self.assertEqual(self.page.read_text(encoding="utf8"), "<html></html>")
 
     def test_single_reader(self):
         html = self.render()
