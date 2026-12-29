@@ -12152,10 +12152,13 @@ function parseMeta(lines) {
   if (meta.layout !== "evidence") throw new DiagnosticError(`Unsupported layout "${meta.layout}"`, { line: 1, hint: "The current layout is evidence." });
   return { meta, index: end + 1 };
 }
-function replaceDiagramSource(source, id, replacement) {
-  const doc = parseDocument(source);
+function findDiagram(doc, id) {
   const diagram = doc.diagrams.find((d2) => d2.id === id);
   if (!diagram) throw new DiagnosticError(`No diagram with id "${id}"`, { diagramId: id, hint: `Available: ${doc.diagrams.map((d2) => d2.id).join(", ")}` });
+  return diagram;
+}
+function replaceDiagramSource(source, id, replacement) {
+  const diagram = findDiagram(parseDocument(source), id);
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const next = String(replacement).replace(/\r\n?/g, "\n").trim();
   return [...lines.slice(0, diagram.sourceLine - 1), ...next.split("\n"), ...lines.slice(diagram.endLine - 1)].join("\n");
@@ -14098,6 +14101,8 @@ Usage:
   uml check <draft.md|-> [--root project-dir] [--jar path] [--json]
   uml render <draft.md|-> [--output page.html|-o page.html] [--no-open] [--root project-dir] [--jar path]
     render \u9ED8\u8BA4\u7528\u7CFB\u7EDF\u6D4F\u89C8\u5668\u6253\u5F00\u751F\u6210\u7684 HTML\uFF0C--no-open \u53EA\u751F\u6210\u6587\u4EF6\u3002
+  uml extract <page.html> [--diagram <id>]
+    输出内嵌 Markdown，指定 --diagram 时只输出该图的 PlantUML。
   uml patch <page.html> --diagram <id> (--source <file>|--stdin) [--jar path]
 
 Environment:
@@ -14139,6 +14144,12 @@ async function main(argv) {
         console.log(opened ? "\u9875\u9762\u5DF2\u751F\u6210\uFF0C\u6B63\u5728\u6D4F\u89C8\u5668\u6253\u5F00\u3002" : "\u9875\u9762\u5DF2\u751F\u6210\u3002\u65E0\u6CD5\u81EA\u52A8\u542F\u52A8\u6D4F\u89C8\u5668\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00\u4E0A\u8FF0\u8DEF\u5F84\u3002");
       }
     }
+    return;
+  }
+  if (command === "extract") {
+    if (positional.length !== 1) throw new Error("Usage: uml extract <page.html> [--diagram <id>]");
+    const { source } = readEmbeddedDocument(await readFile4(positional[0], "utf8"));
+    process.stdout.write(flags.diagram ? findDiagram(parseDocument(source), flags.diagram).source : source);
     return;
   }
   if (command === "patch") {

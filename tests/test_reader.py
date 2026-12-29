@@ -78,8 +78,8 @@ class Reader(unittest.TestCase):
         )
         self.page = self.root / "test.html"
 
-    def cli(self, *args, text, ok=True):
-        result = subprocess.run(
+    def run_cli(self, *args, text=None):
+        return subprocess.run(
             ["node", CLI, *args],
             check=False,
             input=text,
@@ -87,12 +87,62 @@ class Reader(unittest.TestCase):
             capture_output=True,
             encoding="utf8",
         )
+
+    def cli(self, *args, text, ok=True):
+        result = self.run_cli(*args, text=text)
         self.assertEqual(result.returncode == 0, ok, result.stderr or result.stdout)
         return json.loads(result.stdout if ok else result.stderr)
 
     def render(self, draft=DRAFT):
         self.cli("render", "-", "--no-open", "-o", self.page, text=draft)
         return self.page.read_text(encoding="utf8")
+
+    def test_narrative_example(self):
+        guide = (SKILL / "NARRATIVE.md").read_text(encoding="utf8")
+        draft = guide.split("~~~markdown\n", 1)[1].split("\n~~~", 1)[0]
+        self.cli("check", "-", text=draft)
+        data = manifest(self.render(draft))
+        self.assertEqual([story["id"] for story in data["stories"]], ["payment-flow"])
+        self.assertEqual([n["key"] for n in data["stories"][0]["notes"]], ["C1", "C2"])
+        self.assertEqual(data["evidence"], [])
+
+    def test_extract_then_refresh_evidence(self):
+        original = self.render()
+        flow = self.run_cli("extract", self.page, "--diagram", "flow")
+        self.assertEqual(flow.returncode, 0, flow.stderr)
+        self.assertEqual(flow.stdout, FLOW)
+        self.assertEqual(self.page.read_text(encoding="utf8"), original)
+
+        revised = flow.stdout.replace("submit", "enqueue")
+        self.cli("patch", self.page, "--diagram", "flow", "--stdin", text=revised)
+        self.source.write_text("pass\ndef updated():\n    return 42", encoding="utf8")
+        draft = self.run_cli("extract", self.page)
+        self.assertEqual(draft.returncode, 0, draft.stderr)
+        self.assertEqual(draft.stdout, DRAFT.replace(FLOW, revised))
+        self.assertEqual(
+            self.run_cli("extract", self.page, "--diagram", "flow").stdout, revised
+        )
+
+        self.cli("check", "-", text=draft.stdout)
+        refreshed = manifest(self.render(draft.stdout))
+        self.assertIn(revised, refreshed["source"])
+        self.assertIn("def updated()", refreshed["evidence"][0]["content"])
+
+    def test_extract_fails_without_writing(self):
+        original = self.render()
+        missing = self.run_cli("extract", self.page, "--diagram", "absent")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertEqual(missing.stdout, "")
+        diagnostic = json.loads(missing.stderr)["diagnostics"][0]
+        self.assertEqual(diagnostic["diagramId"], "absent")
+        self.assertIn("flow", diagnostic["hint"])
+        self.assertEqual(self.page.read_text(encoding="utf8"), original)
+
+        self.page.write_text("<html></html>", encoding="utf8")
+        invalid = self.run_cli("extract", self.page)
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertEqual(invalid.stdout, "")
+        self.assertEqual(self.page.read_text(encoding="utf8"), "<html></html>")
 
     def test_single_reader(self):
         html = self.render()
