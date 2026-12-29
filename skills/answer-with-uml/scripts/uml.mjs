@@ -12198,11 +12198,31 @@ async function doctor(options = {}) {
 ${output.stderr}`.match(/PlantUML version[^\n]*/)?.[0] || "Unknown PlantUML version";
   return result;
 }
+// PlantUML wraps sequence guards in brackets. A second pair makes a Creole
+// link, hiding the first word as its URL. Only unwrap standalone guard labels.
+function normalizeSequenceGuards(source) {
+  // An "else" line alone can belong to an activity diagram.
+  if (!/^[ \t]*(?:opt|alt|loop|par|break|critical)\b/im.test(source)) return source;
+  const guard = /^(\s*(?:opt|alt|else|loop|par|break|critical)(?:\s*#\w+){0,2}\s+)\[([^[\]]+)\]\s*$/i;
+  let blockEnd = null;
+  return source.split("\n").map((line) => {
+    const text = line.trim();
+    if (blockEnd) {
+      if (blockEnd.test(text)) blockEnd = null;
+      return line;
+    }
+    if (text.startsWith("/'") && !text.includes("'/")) blockEnd = /'\//;
+    else if (/^(?:[hr]?note|ref)\b[^:]*$/i.test(text)) blockEnd = /^end\s*(?:[hr]?note|ref)$/i;
+    else if (/^(?:title|caption|legend|header|footer)(?:\s+(?:left|right|center))?$/i.test(text)) blockEnd = /^end\s*(?:title|caption|legend|header|footer)$/i;
+    return line.replace(guard, "$1$2");
+  }).join("\n");
+}
 async function renderDiagram(diagram, options = {}) {
   if (Buffer.byteLength(diagram.source) > MAX_SOURCE_BYTES) throw new DiagnosticError("Diagram source exceeds 128 KiB", { diagramId: diagram.id });
   const jar = resolveJar(options);
   if (!jar) throw new DiagnosticError("PlantUML JAR is not configured", { diagramId: diagram.id, hint: "Run uml doctor after setting UML_PLANTUML_JAR." });
-  const renderSource = diagram.explanation ? diagram.source.replace(/^legend\s+left\s*$[\s\S]*?^endlegend\s*$/m, "") : diagram.source;
+  const source = diagram.explanation ? diagram.source.replace(/^legend\s+left\s*$[\s\S]*?^endlegend\s*$/m, "") : diagram.source;
+  const renderSource = normalizeSequenceGuards(source);
   const result = await runJava(["-Djava.awt.headless=true", "-DPLANTUML_SECURITY_PROFILE=SANDBOX", "-jar", jar, "-charset", "UTF-8", "-Playout=smetana", "-tsvg", "-pipe"], { ...options, input: renderSource });
   const diagnostics = `${result.stdout}
 ${result.stderr}`.trim();

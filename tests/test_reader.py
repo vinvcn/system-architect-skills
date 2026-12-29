@@ -7,6 +7,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from html import unescape
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills" / "answer-with-uml"
@@ -67,6 +68,10 @@ def manifest(html):
     return json.loads(base64.b64decode(encoded))
 
 
+def svg_labels(html):
+    return [unescape(t) for t in re.findall(r"<text\b[^>]*>([^<]+)</text>", html)]
+
+
 class Reader(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -96,6 +101,72 @@ class Reader(unittest.TestCase):
     def render(self, draft=DRAFT):
         self.cli("render", "-", "--no-open", "-o", self.page, text=draft)
         return self.page.read_text(encoding="utf8")
+
+    def test_opt_guard(self):
+        draft = """## 导出任务 {id=export}
+
+~~~plantuml
+@startuml
+opt [job.state == "queued"]
+  A -> B : export
+end
+@enduml
+~~~
+"""
+        html = self.render(draft)
+        self.assertIn('[job.state == "queued"]', svg_labels(html))
+        self.assertEqual(manifest(html)["source"], draft)
+
+    def test_sequence_fragment_guards(self):
+        draft = """## 支付 {id=payment}
+~~~plantuml
+@startuml
+alt [payment approved]
+  opt #LightBlue [任务状态为 queued]
+    A -> B : export
+  end
+else [payment declined]
+  B -> A : reject
+end
+loop retries < 3
+  A -> B : retry
+end
+opt [[#export-docs Export docs]]
+  A -> B : read
+end
+note over A
+opt [literal note text]
+end note
+@enduml
+~~~
+"""
+        html = self.render(draft)
+        labels = svg_labels(html)
+        self.assertIn('href="#export-docs"', html)
+        for expected in (
+            "[payment approved]",
+            "[任务状态为 queued]",
+            "[payment declined]",
+            "[retries < 3]",
+            "Export docs",
+            "opt [literal note text]",
+        ):
+            self.assertIn(expected, labels)
+
+    def test_guard_links_survive_check_and_patch(self):
+        flow = """@startuml
+opt [C7 任务就绪]
+  Web -> Job : submit
+end
+@enduml"""
+        draft = DRAFT.split("## 哪个模块执行？")[0].replace(FLOW, flow)
+        self.cli("check", "-", text=draft)
+        self.render(draft)
+        revised = flow.replace("任务就绪", "已收到任务")
+        self.cli("patch", self.page, "--diagram", "flow", "--stdin", text=revised)
+        saved = self.page.read_text(encoding="utf8")
+        self.assertIn("[C7 已收到任务]", svg_labels(saved))
+        self.assertEqual(manifest(saved)["source"], draft.replace(flow, revised))
 
     def test_narrative_example(self):
         guide = (SKILL / "NARRATIVE.md").read_text(encoding="utf8")
