@@ -11,6 +11,7 @@
 | 只在聊天里看图源 | 确认范围后返回 PlantUML 代码块，不创建文件。 |
 | 生成离线文档 | 按 [图文叙事示例](./skills/answer-with-uml/NARRATIVE.md#示例) 组织结论和证据，再 [检查并渲染](./skills/answer-with-uml/RENDER.md)。 |
 | 从 HTML 恢复草稿或修改一张图 | [提取与修订](./skills/answer-with-uml/REVISE.md) 使用 HTML 内嵌的最新源稿。只改图时保留其余图和快照，更新代码证据时重新渲染。 |
+| 看完图继续追问 | 聊天回复末尾会根据图中细节和未验证项[推荐追问](./skills/answer-with-uml/FOLLOW-UP.md)，用 ⭐ 标出首选。回复编号即可继续。只要源码时省略推荐。 |
 
 ### 阅读离线文档
 
