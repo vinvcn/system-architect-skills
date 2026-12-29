@@ -4,18 +4,28 @@
 
 ## Skills
 
-- **[answer-with-uml](./skills/answer-with-uml/SKILL.md)** - 用文字和 UML 图同步叙事，核对真实代码与 UML 语义，默认生成并打开带证据快照的离线 HTML，并支持按图局部修订。
+- **[answer-with-uml](./skills/answer-with-uml/SKILL.md)** - 用文字和 UML 图同步叙事，核对真实代码与 UML 语义，默认生成并打开带证据快照的离线 HTML，只生成一个纵向阅读页面，页首保留完整总结，目录按图标题跳转。每张图下方可以查看证据和 PlantUML 源码。支持时序图边界分组、按编号双向联动、全屏拖拽缩放、证据代码高亮和按图局部修订。
 
 ## 安装 answer-with-uml
 
 要求 Node.js 20+ 和 Java。普通渲染不需要 Graphviz、Chrome 或网络。
 
-把整个目录复制到 OpenCode 的全局 skills 目录：
+安装时保留完整的 `scripts/` 和 `vendor/`。渲染时会把阅读器嵌入 HTML。新草稿的写法见 [图文叙事示例](./skills/answer-with-uml/SKILL.md#4-生成并打开有证据的离线-html)。
+
+以下命令将完整目录安装到 OpenCode 的全局 skills 目录。
 
 ```bash
-mkdir -p ~/.config/opencode/skills
-cp -a skills/answer-with-uml ~/.config/opencode/skills/answer-with-uml
+mkdir -p ~/.config/opencode/skills/answer-with-uml
+cp -a skills/answer-with-uml/. ~/.config/opencode/skills/answer-with-uml/
 node ~/.config/opencode/skills/answer-with-uml/scripts/uml.mjs doctor
 ```
 
 也可以复制到某个项目的 `.opencode/skills/answer-with-uml`，作为项目级 skill 使用。
+
+## 阅读器回归测试
+
+运行 `python3 tests/test_reader.py` 检查编号诊断、旧稿兼容、局部修订和快照保留。已安装 Python Playwright 和 Chromium 时，用 `UML_BROWSER=1 python3 tests/test_reader.py` 加测总结与目录、纵向滚动、离线代码高亮、图文联动、全屏、拖拽、缩放和窄屏布局。这些测试依赖仅用于开发。
+
+## 维护语法高亮
+
+CLI 使用随包附带的 highlight.js 按扩展名高亮代码。HTML 离线阅读只需要生成好的标记和样式。第三方许可见 [BSD-3-Clause](skills/answer-with-uml/vendor/highlight/LICENSE.txt)。更新语言列表时，在可解析 `highlight.js@11.12.0` 和 `esbuild@0.28.2` 的开发环境运行 `node tools/build-highlight.cjs`，同步核对许可并重新运行测试。

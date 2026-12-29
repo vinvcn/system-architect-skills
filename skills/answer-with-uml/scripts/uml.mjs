@@ -12112,7 +12112,7 @@ function parseDocument(input) {
       } else {
         panel[key] = value;
       }
-      panel.blocks.push({ type: "annotation", key, value });
+      panel.blocks.push({ type: "annotation", key, value, line: i + 1 });
       continue;
     }
     markdown2.push(line);
@@ -12245,7 +12245,7 @@ function formatEngineError(output) {
 // src/svg.js
 var import_sanitize_html = __toESM(require_sanitize_html(), 1);
 var escape2 = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-function normalizeSvg(input, diagramId, title = diagramId, explanation = null) {
+function normalizeSvg(input, diagramId, title = diagramId) {
   let svg = String(input).trim();
 
   const viewBox = svg.match(/\bviewBox="([^"]+)"/)?.[1]?.split(/[\s,]+/).map(Number);
@@ -12285,24 +12285,7 @@ function normalizeSvg(input, diagramId, title = diagramId, explanation = null) {
   const diagramType = input.match(/\bdata-diagram-type="([^"]+)"/)?.[1];
   svg = svg.replace(/<svg\b[^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(" ")}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escape2(title)}" data-diagram-id="${escape2(diagramId)}"${diagramType ? ` data-diagram-type="${escape2(diagramType)}"` : ""}>`);
   svg = svg.replace(/<?plantuml\b[^?]*\?>/g, "");
-  if (explanation) svg = placeExplanationLeft(svg, explanation);
   return svg;
-}
-
-function placeExplanationLeft(svg, source) {
-  const viewBox = svg.match(/\bviewBox="([^"]+)"/)?.[1]?.split(/[\s,]+/).map(Number);
-  const lines = source.split("\n").map(line => line.trim()).map(line => ({
-    heading: /^<b>.*<\/b>$/.test(line),
-    text: line.replace(/^<b>|<\/b>$/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-  }));
-  const width = 330, gap = 24, padding = 14, lineHeight = 25;
-  const contentHeight = lines.length * lineHeight + padding * 2;
-  const offsetY = Math.max(12, (viewBox[3] - contentHeight) / 2);
-  const text = lines.map((line, index) => `<text x="${padding}" y="${padding + (index + 1) * lineHeight}" font-size="${line.heading ? 16 : 14}"${line.heading ? ' font-weight="700"' : ""}>${line.text}</text>`).join("\n");
-  const body = svg.match(/<svg\b[^>]*>([\s\S]*)<\/svg>/)?.[1];
-  if (!viewBox || !body) throw new Error("Cannot place explanation in invalid SVG");
-  const opening = svg.match(/^<svg\b[^>]*>/)?.[0].replace(/viewBox="[^"]*"/, `viewBox="0 0 ${viewBox[2] + width + gap} ${viewBox[3]}"`);
-  return `${opening}<g class="diagram-explanation" font-family="sans-serif" transform="translate(0 ${offsetY})"><rect x="0" y="0" width="${width}" height="${contentHeight}" rx="5" fill="#f5f7f4" stroke="#d8ded9"/>${text}</g><g transform="translate(${width + gap} 0)">${body}</g></svg>`;
 }
 
 // src/page.js
@@ -13861,6 +13844,10 @@ var Xn = w.lex;
 // src/page.js
 var import_sanitize_html2 = __toESM(require_sanitize_html(), 1);
 
+// The offline reader is maintained alongside this bundled CLI.
+import { renderReader, readerScript, readerCss, indexStories } from "./reader.mjs";
+import { highlightEvidence } from "./evidence.mjs";
+
 // src/document.js
 var DOCUMENT_ID = "uml-document";
 function encodeDocument(doc, rendered = [], options = {}) {
@@ -13869,6 +13856,8 @@ function encodeDocument(doc, rendered = [], options = {}) {
   const evidence = [...snapshots.values()].flat();
   const manifest = {
     format: 2,
+    stories: options.stories,
+    snippets: evidence.map(highlightEvidence),
     source: doc.source,
     meta: doc.meta,
     diagrams: doc.diagrams.map((d2) => ({ id: d2.id, hash: hashes.get(d2.id) || d2.hash, panelTitle: d2.panelTitle, status: d2.status, sourceLine: d2.sourceLine, endLine: d2.endLine })),
@@ -13886,167 +13875,21 @@ function decodeDocument(tag) {
   return { ...doc, evidence: doc.evidence || [], claims: doc.claims || [] };
 }
 
-// src/viewer.js
-var viewerScript = String.raw`
-(() => {
-  const $ = (s, root = document) => root.querySelector(s);
-  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-  const toast = message => { const el = $('#toast'); el.textContent = message; el.hidden = false; setTimeout(() => { el.hidden = true; }, 2400); };
-  const close = () => { $('#drawer').hidden = true; $('#drawer-content').replaceChildren(); };
-  const escapeText = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const diagram = button => button.closest('figure')?.querySelector('svg[data-diagram-id]');
-  const openDrawer = (title, html) => { $('#drawer-title').textContent = title; $('#drawer-content').innerHTML = html; $('#drawer').hidden = false; $('.drawer-close').focus(); };
-  const getManifest = () => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0))));
-  const getSource = id => {
-    const manifest = getManifest();
-    const source = manifest.source;
-    const item = manifest.diagrams.find(diagram => diagram.id === id);
-    if (item?.sourceLine && item?.endLine) return source.split('\n').slice(item.sourceLine - 1, item.endLine - 1).join('\n');
-    return source;
-  };
-  const copy = async (text, message) => {
-    try { await navigator.clipboard.writeText(text); }
-    catch { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); document.execCommand('copy'); area.remove(); }
-    toast(message);
-  };
-  const setZoom = (figure, value) => {
-    const svg = $('svg', figure);
-    const frame = $('.diagram-viewport', figure);
-    const box = svg.viewBox.baseVal;
-    const available = Math.max(200, frame.clientWidth - 36);
-    const fit = Math.max(.35, Math.min(1, available / box.width));
-    const scale = value === 'fit' ? fit : value;
-    svg.style.width = (box.width * scale) + 'px';
-    svg.style.height = (box.height * scale) + 'px';
-    figure.dataset.zoom = String(value);
-    frame.setAttribute('tabindex', '0');
-    frame.setAttribute('role', 'region');
-    frame.setAttribute('aria-label', '可横向滚动的 UML 图');
-    $('.zoom-label', figure).textContent = value === 'fit' ? '适应' : Math.round(value * 100) + '%';
-  };
-  document.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    if (button.matches('.drawer-close, .drawer-backdrop')) close();
-    if (button.id === 'theme-toggle') {
-      const dark = document.documentElement.dataset.mode !== 'dark';
-      document.documentElement.dataset.mode = dark ? 'dark' : 'light';
-      try { localStorage.setItem('uml-mode', dark ? 'dark' : 'light'); } catch {}
-    }
-    if (button.id === 'focus-toggle') {
-      const enabled = document.body.classList.toggle('focus');
-      button.setAttribute('aria-pressed', String(enabled));
-      if (!enabled) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
-    }
-    if (button.matches('[data-zoom]')) {
-      const figure = button.closest('figure');
-      const current = figure.dataset.zoom === 'fit' ? Math.max(.35, Math.min(1, Math.max(200, $('.diagram-viewport', figure).clientWidth - 36) / $('svg', figure).viewBox.baseVal.width)) : Number(figure.dataset.zoom || 1);
-      const action = button.dataset.zoom;
-      setZoom(figure, action === 'fit' ? 'fit' : Math.max(.4, Math.min(3, current + (action === 'in' ? .2 : -.2))));
-    }
-    if (button.matches('[data-source]')) {
-      const svg = diagram(button);
-      const id = svg?.dataset.diagramId;
-      const source = id ? getSource(id) : JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0)))).source;
-      openDrawer(id ? 'PlantUML 源码' : '完整原始草稿', '<p class="muted">diagramId: ' + escapeText(id || 'document') + '</p><pre class="source">' + escapeText(source) + '</pre><button class="primary" data-copy-source="' + escapeText(id || '') + '">复制源码</button>');
-    }
-    if (button.matches('[data-copy-source]')) {
-      const id = button.dataset.copySource;
-      const manifest = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('#uml-document').textContent), c => c.charCodeAt(0))));
-      copy(id ? getSource(id) : manifest.source, id ? 'PlantUML 源码已复制' : '完整草稿已复制');
-    }
-    if (button.matches('[data-download]')) {
-      const svg = diagram(button);
-      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = svg.dataset.diagramId + '.svg'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-    if (button.matches('[data-feedback]')) {
-      const svg = diagram(button); const id = svg?.dataset.diagramId;
-      openDrawer('把这张图带回 Agent', '<p>反馈携带稳定 ID，Agent 可以只修改这张图。</p><label for="feedback-text">你的修改要求</label><textarea id="feedback-text" placeholder="例如：补充失败重试路径，只修改这张图。"></textarea><button class="primary" id="copy-feedback">复制反馈</button><p class="muted">目标：' + escapeText(id || 'document') + '</p>');
-      $('#copy-feedback').onclick = () => copy('diagram: ' + id + '\nrequest: ' + $('#feedback-text').value + '\nscope: replace-diagram-only', '反馈已复制，可粘贴回 Agent');
-    }
-    if (button.matches('[data-evidence]')) {
-      const panelId = button.closest('[data-panel]')?.dataset.panel;
-      const snapshots = getManifest().evidence.filter(item => item.panelId === panelId);
-      const claimGroup = getManifest().claims.find(group => group.panelId === panelId);
-      const claimHtml = claimGroup?.claims.length ? '<h3>论断与状态</h3>' + claimGroup.claims.map(claim => '<p><span class="badge ' + escapeText(claim.status || claimGroup.status) + '">' + escapeText(claim.status || claimGroup.status) + '</span> ' + escapeText(claim.reading) + '</p>').join('') : '';
-      const body = claimHtml + (snapshots.length ? snapshots.map(item =>
-        '<article class="snapshot"><h3>' + escapeText(item.path) + ':' + item.start + '–' + item.end + '</h3>' +
-        '<p class="muted">SHA-256 ' + escapeText(item.sha256.slice(0, 12)) + '… · 生成时快照，patch 不自动刷新</p>' +
-        '<pre class="source evidence-code">' + escapeText(item.content.split('\n').map((line, index) => String(item.start + index).padStart(4, ' ') + '  ' + line).join('\n')) + '</pre>' +
-        '<button class="btn" data-copy-evidence="' + escapeText(item.id) + '">复制代码快照</button></article>').join('') : '<p>这张图没有代码快照。旧版页面只保留文本引用，请重新 render 生成证据快照。</p>');
-      openDrawer('证据与可信度', '<p class="muted">文件内容来自生成时快照，不代表此后文件没有变化。</p>' + body);
-    }
-    if (button.matches('[data-copy-evidence]')) {
-      const item = getManifest().evidence.find(item => item.id === button.dataset.copyEvidence);
-      if (item) copy(item.content, '代码快照已复制');
-    }
-    if (button.matches('[data-diagram-link]')) {
-      const target = document.getElementById('panel-' + button.dataset.diagramLink);
-      if (!target) return;
-      $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = panel !== target; });
-      target.classList.add('focus-selected');
-      $$('figure', target).forEach(figure => setZoom(figure, 'fit'));
-      target.scrollIntoView({ block: 'start' });
-    }
-    if (button.id === 'show-all') $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; });
-  });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { close(); if (document.body.classList.contains('focus')) $$('[data-panel]').forEach(panel => { panel.classList.remove('focus-selected'); panel.hidden = false; }); } });
-  try { const saved = localStorage.getItem('uml-mode'); if (saved) document.documentElement.dataset.mode = saved; } catch {}
-  $$('figure').forEach(figure => setZoom(figure, 'fit'));
-  let resizeFrame;
-  window.addEventListener('resize', () => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => $$('figure').forEach(figure => { if (figure.dataset.zoom === 'fit') setZoom(figure, 'fit'); }));
-  });
-})();
-`;
-var viewerCss = String.raw`
-:root{--bg:#f5f7f4;--paper:#fff;--ink:#17241f;--muted:#65736c;--line:#d8ded9;--accent:#17685b;--soft:#e4f0eb;--warn:#925817;--warn-bg:#fff2db;--code:#1e2b25;color-scheme:light}
-:root[data-mode=dark]{--bg:#15211b;--paper:#1d2a23;--ink:#e5eee8;--muted:#a4b5aa;--line:#3d4c43;--accent:#82d1b5;--soft:#263e33;--warn:#e5b971;--warn-bg:#3d3322;--code:#111c16;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.75 Inter,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}button,textarea{font:inherit}button{cursor:pointer}a{color:var(--accent)}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #2988ef;outline-offset:3px}.topbar{display:flex;align-items:center;gap:18px;padding:15px max(20px,calc((100vw - 1250px)/2));border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:10}.brand{font-size:17px;font-weight:750;letter-spacing:-.03em}.brand b{color:var(--accent)}.context{color:var(--muted);border-left:1px solid var(--line);padding-left:18px;flex:1}.toolbar{display:flex;gap:7px}.btn,.primary{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 11px}.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}.btn.small{padding:3px 8px;font-size:12px}.wrap{max-width:1250px;margin:auto;padding:0 30px}.hero{padding:48px 0 36px}.eyebrow,.muted{color:var(--muted);font-size:12px}.hero h1{font:650 clamp(28px,4vw,44px)/1.25 Georgia,"Noto Serif CJK SC",serif;letter-spacing:-.025em;max-width:900px;margin:12px 0 16px}.intro-md{max-width:800px;font-size:16px}.intro-md h1{font:650 22px/1.4 Inter,"Noto Sans CJK SC",sans-serif;letter-spacing:0;border-left:4px solid var(--accent);padding-left:18px;margin:28px 0 12px}.intro-md h2,.intro-md h3,.intro-md h4{font-size:18px}.intro-md blockquote{margin-left:0;border-left:2px solid var(--line);padding-left:16px;color:var(--muted)}.answer{border-left:4px solid var(--accent);padding-left:20px;margin-top:24px;max-width:850px}.answer h2{font-size:20px;margin:0 0 6px}.answer p{margin:0}.panel{display:grid;grid-template-columns:210px minmax(0,1fr);gap:30px;border-top:1px solid var(--line);padding:38px 0;scroll-margin-top:90px}.panel-info{align-self:start;position:sticky;top:95px}.panel-info h2{font-size:22px;line-height:1.3;margin:8px 0}.reading{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:3px;font-size:11px}.badge.fact{color:var(--accent)}.badge.inference,.badge.proposal{color:var(--warn);background:var(--warn-bg)}.artifact{border:1px solid var(--line);background:var(--paper);min-width:0}.artifact-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--line)}.artifact-head h3{margin:0;flex:1;font-size:15px}.tools{display:flex;gap:5px;align-items:center}.panel-body,.artifact,.diagram-viewport{min-width:0;max-width:100%}.artifact{width:auto;overflow:hidden}.diagram-viewport{overflow:auto;padding:18px;background:#fcfdfb;background-image:radial-gradient(#cbd4cd .6px,transparent .6px);background-size:18px 18px}.diagram-viewport svg{display:block;max-width:none;height:auto}.artifact-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}.evidence{font-size:12px;color:var(--muted);flex:1}.evidence-list{margin:7px 0;padding-left:18px}.text-btn{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline;text-underline-offset:3px}.intro-md{max-width:800px}.intro-md pre,.source{background:var(--code);color:#e5eee8;padding:18px;overflow:auto;font:12px/1.75 ui-monospace,Consolas,monospace;white-space:pre-wrap}.focus .panel{display:none}.focus .panel:target,.focus .panel.focus-selected{display:block;grid-template-columns:minmax(0,1fr)}.focus .panel-info{position:static}.focus .hero{display:none}.focus .diagram-viewport{min-height:55vh}.focus-switch{display:none}.focus .focus-switch{display:flex;gap:8px;padding:15px 0;flex-wrap:wrap}.drawer-backdrop{position:fixed;inset:0;background:#13201988;border:0;z-index:30}.drawer{position:fixed;right:0;top:0;height:100vh;width:min(650px,95vw);z-index:31;background:var(--paper);padding:25px;overflow:auto;box-shadow:0 0 40px #0003}.drawer-head{display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--line);padding-bottom:15px}.drawer-head h2{flex:1;margin:0}.drawer textarea{width:100%;min-height:150px;margin:12px 0;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:12px;resize:vertical}.toast{position:fixed;right:20px;bottom:20px;background:var(--code);color:#fff;padding:12px 18px;z-index:50}.footer{padding:30px 0 45px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
-.snapshot{border-top:1px solid var(--line);padding:18px 0}.snapshot h3{overflow-wrap:anywhere}.evidence-code{white-space:pre;max-height:55vh;tab-size:2}.intro-md table{display:block;max-width:100%;overflow-x:auto}.intro-md th,.intro-md td{overflow-wrap:anywhere}
-@media(max-width:850px){.context{display:none}.topbar{gap:8px;padding:12px}.toolbar{flex-wrap:wrap;justify-content:flex-end}.wrap{padding:0 18px}.panel{grid-template-columns:1fr}.panel-info{position:static}.hero{padding-top:30px}.brand{font-size:15px}}
-@media print{.topbar,.tools,.text-btn,.focus-switch,.drawer,.drawer-backdrop,.toast{display:none!important}.wrap{max-width:none;padding:0}.panel{display:block;break-inside:avoid}.panel-info{position:static}.diagram-viewport{overflow:visible}.diagram-viewport svg{max-width:100%;height:auto!important;width:auto!important}.hero{padding-top:10px}body{background:white;color:black}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-`;
-
 // src/page.js
 b.use({ gfm: true, breaks: false });
 var escape3 = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-var labels = { fact: "\u4EE3\u7801\u6216\u6587\u6863\u4E8B\u5B9E", inference: "\u63A8\u65AD\uFF0C\u5F85\u9A8C\u8BC1", proposal: "\u63D0\u6848\uFF0C\u672A\u5B9E\u65BD" };
 function renderPage(doc, rendered, options = {}) {
-  const intro = doc.intro.map((block) => block.type === "markdown" ? markdown(block.text) : "").join("");
-  const panels = doc.panels.map((panel) => renderPanel(panel, rendered, doc.claims)).join("\n");
-  const scriptHash = createHash2("sha256").update(viewerScript).digest("base64");
+  const stories = indexStories(doc, rendered, DiagnosticError);
+  const scriptHash = createHash2("sha256").update(readerScript).digest("base64");
   const snapshots = options.snapshots || doc.snapshots || /* @__PURE__ */ new Map();
   return `<!doctype html>
-<html lang="zh-CN" data-mode="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>${escape3(doc.meta.title)} \xB7 Answer with UML</title><style>${viewerCss}</style></head>
-<body><header class="topbar"><div class="brand">answer <b>with</b> UML</div><div class="context">\u8BC1\u636E\u7B54\u6848 \xB7 ${doc.diagrams.length} \u5F20\u56FE \xB7 \u672C\u673A\u6E32\u67D3</div><div class="toolbar"><button class="btn" id="focus-toggle" aria-pressed="false">\u4E13\u6CE8\u6A21\u5F0F</button><button class="btn" id="theme-toggle">\u660E\u6697</button><button class="btn" data-source>\u5B8C\u6574\u8349\u7A3F</button></div></header>
-<div class="wrap"><section class="hero"><div class="eyebrow">\u4ECE\u95EE\u9898\u5230\u53EF\u9A8C\u8BC1\u7684\u6A21\u578B</div><h1>${escape3(doc.meta.title)}</h1><div class="intro-md">${intro}</div><p class="muted">PlantUML 1.2026.10 \xB7 Smetana \xB7 \u672C\u5730 SVG \xB7 \u53EF\u79BB\u7EBF\u9605\u8BFB</p></section>
-<nav class="focus-switch" aria-label="\u56FE\u7EB8\u76EE\u5F55"><button class="btn" id="show-all">\u5168\u90E8\u56FE</button>${doc.panels.map((p) => `<button class="btn" data-diagram-link="${escape3(p.id)}">${escape3(p.title)}</button>`).join("")}</nav>
-<main>${panels}</main><footer class="footer">\u56FE\u6E90\u548C\u539F\u59CB\u8349\u7A3F\u5185\u5D4C\u4E8E\u6B64\u6587\u4EF6\u3002\u4E8B\u5B9E\u4E0E\u63A8\u65AD\u5206\u522B\u6807\u6CE8\uFF0C\u56FE\u672C\u8EAB\u4E0D\u8BC1\u660E\u7CFB\u7EDF\u884C\u4E3A\u6B63\u786E\u3002<br>Answer with UML \xB7 \u65E0\u8FDC\u7A0B\u6E32\u67D3\u3001\u65E0 CDN\u3001\u65E0\u9065\u6D4B</footer></div>
-<div id="drawer" hidden><button class="drawer-backdrop" aria-label="\u5173\u95ED\u62BD\u5C49"></button><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div class="drawer-head"><h2 id="drawer-title"></h2><button class="btn drawer-close">\u5173\u95ED</button></div><div id="drawer-content"></div></aside></div><div id="toast" class="toast" role="status" hidden></div>
-${encodeDocument(doc, [...rendered].map(([id, value]) => ({ id, hash: value.hash })), { snapshots })}
-<script>${viewerScript}</script></body></html>`;
-}
-function renderPanel(panel, rendered, savedClaims = []) {
-  const group = savedClaims.find((group2) => group2.panelId === panel.id);
-  const claims = group?.claims.length ? group.claims : panel.claims;
-  const status = claims.length && claims.every((claim) => claim.status === "fact") ? "fact" : claims.some((claim) => claim.status === "proposal") ? "proposal" : panel.status;
-  const claimReading = claims.length === 1 ? claims[0].reading : panel.reading;
-  const title = panel.title;
-  const body = panel.blocks.map((block) => {
-    if (block.type === "markdown") return markdown(block.text);
-    if (block.type === "code") return `<pre class="source"><code>${escape3(block.text)}</code></pre>`;
-    if (block.type !== "diagram") return "";
-    const result = rendered.get(block.id);
-    if (!result) throw new Error(`No rendered SVG for ${block.id}`);
-    return `<figure class="artifact" data-diagram="${escape3(block.id)}" data-panel-id="${escape3(panel.id)}"><div class="artifact-head"><h3>${escape3(title)}</h3><div class="tools"><button class="btn small" data-zoom="out" aria-label="\u7F29\u5C0F">\u2212</button><span class="zoom-label">\u9002\u5E94</span><button class="btn small" data-zoom="in" aria-label="\u653E\u5927">\uFF0B</button><button class="btn small" data-zoom="fit">\u9002\u5E94</button><button class="btn small" data-source>\u6E90\u7801</button><button class="btn small" data-download>SVG</button></div></div><div class="diagram-viewport">${result.svg}</div><figcaption class="artifact-foot"><div class="evidence">${panel.evidence.length ? `${panel.evidence.length} \u6761\u8BC1\u636E\u5F15\u7528 \xB7 ${escape3(panel.evidence.map((e) => e.raw).join("\uFF1B"))}` : "\u8BF4\u660E\u6027\u6A21\u578B\uFF0C\u65E0\u8BC1\u636E\u5F15\u7528"}</div><button class="text-btn" data-evidence>\u8BC1\u636E</button><button class="text-btn" data-feedback>\u6279\u6CE8 / \u8BF7\u6C42\u4FEE\u6539</button></figcaption></figure>`;
-  }).join("\n");
-  return `<section class="panel" id="panel-${escape3(panel.id)}" data-panel="${escape3(panel.id)}"><div class="panel-info"><span class="badge ${escape3(status)}">${labels[status]}</span><h2>${escape3(title)}</h2>${claimReading ? `<p class="reading">${escape3(claimReading)}</p>` : ""}${claims.length > 1 ? `<p class="reading">${claims.length} \u6761\u8BBA\u65AD\uFF0C\u4E8B\u5B9E\u4E0E\u63A8\u65AD\u5206\u522B\u5217\u51FA</p>` : ""}${panel.verify ? `<p class="reading"><b>\u5F85\u9A8C\u8BC1\uFF1A</b>${escape3(panel.verify)}</p>` : ""}</div><div class="panel-body">${body}</div></section>`;
+<title>${escape3(doc.meta.title)} \xB7 Answer with UML</title><style>${readerCss}</style></head>
+<body>
+${renderReader(doc, rendered, markdown, escape3)}
+${encodeDocument(doc, [...rendered].map(([id, value]) => ({ id, hash: value.hash })), { snapshots, stories })}
+<script>${readerScript}</script></body></html>`;
 }
 function markdown(source) {
   return (0, import_sanitize_html2.default)(b.parse(source), { allowedTags: ["h1", "h2", "h3", "h4", "p", "br", "strong", "em", "del", "ul", "ol", "li", "blockquote", "code", "pre", "a", "table", "thead", "tbody", "tr", "th", "td", "hr"], allowedAttributes: { a: ["href"], code: ["class"] }, allowedSchemes: ["https"], transformTags: { a: (_tag, attrs) => ({ tagName: "a", attribs: { href: attrs.href, rel: "noopener noreferrer" } }) } });
@@ -14127,17 +13970,22 @@ async function snapshotMapFor(doc, options = {}) {
 async function checkSource(source, options = {}) {
   const doc = parseDocument(source);
   doc.snapshots = await snapshotMapFor(doc, options);
-  for (const diagram of doc.diagrams) await renderDiagram(diagram, options);
+  const rendered = await renderDiagrams(doc, options);
+  indexStories(doc, rendered, DiagnosticError);
   return doc;
+}
+async function renderDiagrams(doc, options) {
+  const rendered = /* @__PURE__ */ new Map();
+  for (const diagram of doc.diagrams) {
+    const result = await renderDiagram(diagram, options);
+    rendered.set(diagram.id, { ...result, svg: normalizeSvg(result.svg, diagram.id, diagram.panelTitle) });
+  }
+  return rendered;
 }
 async function renderSource(source, options = {}) {
   const doc = parseDocument(source);
   doc.snapshots = await snapshotMapFor(doc, options);
-  const rendered = /* @__PURE__ */ new Map();
-  for (const diagram of doc.diagrams) {
-    const result = await renderDiagram(diagram, options);
-    rendered.set(diagram.id, { ...result, svg: normalizeSvg(result.svg, diagram.id, diagram.panelTitle, diagram.explanation) });
-  }
+  const rendered = await renderDiagrams(doc, options);
   return { doc, rendered, html: renderPage(doc, rendered, options) };
 }
 async function renderToFile(source, output, options = {}) {
@@ -14160,7 +14008,7 @@ async function patchFile(pagePath, diagramId, replacement, options = {}) {
   const diagram = doc.diagrams.find((d2) => d2.id === diagramId);
   const result = await renderDiagram(diagram, options);
   const rendered = new Map(embedded.diagrams.map((d2) => [d2.id, { hash: d2.hash, svg: readExistingSvg(original, d2.id) }]));
-  rendered.set(diagramId, { ...result, svg: normalizeSvg(result.svg, diagramId, diagram.panelTitle, diagram.explanation) });
+  rendered.set(diagramId, { ...result, svg: normalizeSvg(result.svg, diagramId, diagram.panelTitle) });
   const html = renderPage(doc, rendered, options);
   await atomicWrite(pagePath, html);
   return { output: pagePath, diagramId, hash: diagram.hash, unchanged: embedded.diagrams.filter((d2) => d2.id !== diagramId).map((d2) => d2.id) };

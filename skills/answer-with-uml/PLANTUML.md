@@ -2,7 +2,7 @@
 
 PlantUML 是文本绘图工具，不是 UML 标准本身。它包含 UML 与非 UML 图种，部分记号是工具自己的简化。这里只列常用 UML 沟通模板；以 [PlantUML 官方文档](https://plantuml.com/) 核对具体语法，以 `UML-SEMANTICS.md` 核对含义。
 
-省略 themes、colors 与 layout tuning，除非它们承载语义或用户明确要求。Identifiers 使用短 aliases；显示名称可用中文。每段源码都可以独立渲染。
+配色遵循 [SKILL.md 的 UML 配色规则](SKILL.md#uml-配色规则)。主题和布局调整仅在承载语义或用户明确要求时使用。标识符使用简短别名，显示名称可用中文。每段源码都可以独立渲染。
 
 ## Class Diagram
 
@@ -69,24 +69,40 @@ end
 
 常用 fragments：`alt` / `else`、`opt`、`loop`、`par`，每个以 `end` 关闭。Guards 写在 fragment operand label 中，例如 `alt [payment approved]`。`else [else]` 使用 UML else guard，其含义是其他 guards 的析取的否定。只为当前问题需要的路径添加 fragments。
 
-PlantUML 的 Sequence 没有 Activity `|泳道|` 的等价语法。`box "名称"` … `end box` 包围声明在其中的 participants，`partition 名称` … `end` 横向分组 messages；它们都不是 ActivityPartition，不改变 message 的 sender、receiver、顺序或并发语义。需要系统边界等视觉分组时可写：
+### 参与者的纵向边界
+
+用 `box` 与 `end box` 把同一边界的参与者排在一起。声明完所有分组后再写消息。每个分组都有标题、可辨认的外框和比内部节点浅的背景。每个模块仍有自己的生命线。一个视图只选一个有证据支持的维度。
+
+| 读者关注的问题 | 分组依据 | 标题示例 |
+| --- | --- | --- |
+| 跨了哪些部署单元 | Compose 服务、工作负载配置 | 部署单元 · worker |
+| 调用了哪个独立服务 | 已确认的服务契约与归属 | 微服务 · 订单 |
+| 哪些设备之间发生通信 | 设备清单或主机拓扑 | 物理设备 · 边缘网关 |
+| 哪些模块共同完成任务 | 代码依赖与职责 | 模块 · 评分 |
+
+下面的示例假设部署配置确认了 web 和 worker 两个单元。图中省略队列中转。两个纵向区域之间的消息直接标记了交接点。
 
 ```plantuml
 @startuml
-actor Customer
-box "Checkout System"
-  participant "Checkout" as Checkout
-  participant "Payment Gateway" as Gateway
+hide footbox
+skinparam BoxPadding 12
+skinparam sequenceBoxBorderColor #879BA3
+box "部署单元 · web" #F1F9F4
+  participant "任务页面" as Web #D1EEDF
 end box
-
-Customer -> Checkout : submit(order)
-Checkout -> Gateway : authorize(command)
-Gateway --> Checkout : receipt
-Checkout --> Customer : confirmation
+box "部署单元 · worker" #F2F7FC
+  participant "任务入口" as Job #D5E8F9
+  participant "执行器" as Runner #D5E8F9
+end box
+Web ->> Job : <b>C1</b> 投递任务 ID
+Job -> Runner : <b>C2</b> 执行任务
+Runner --> Job : 执行结果
 @enduml
 ```
 
-这里 `box` 的标题不是 lifeline，也不成为消息的 sender 或 receiver。需要按职责组织 actions 与 flows 时使用 Activity 的泳道；需要谁向谁发送什么消息及其顺序时使用 Sequence，不把两类分组混为一谈。
+正文用 `> reading: C1 异步提交｜页面投递任务 ID，执行由 worker 接管。` 关联跨界消息。为 C2 单独写一条说明，并为两条说明分别补上证据和状态。
+
+`box` 只标明参与者归属，不改变消息收发、顺序或并发语义。边界标题不能充当消息端点。时间阶段用 `group`，条件路径用 `alt`，按职责组织活动节点才用 Activity 的 `|泳道|`。缺少边界证据时说明未知，不猜测主机、进程或微服务归属。
 
 ## State Machine Diagram
 
